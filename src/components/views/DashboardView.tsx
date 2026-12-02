@@ -2,6 +2,8 @@
 import { CloudFog, Compass, Droplets, Flame, Gauge, Thermometer, Wind } from "lucide-react";
 import MetricCard from "@/components/MetricCard";
 import { compassThai, formatNumber } from "@/lib/format";
+import { STATION_STALE_MIN } from "@/lib/criteria";
+import { isStale, useNow } from "@/lib/useApi";
 import type { useEnvData } from "@/lib/useEnvData";
 
 const I = { size: 20, strokeWidth: 1.75, "aria-hidden": true } as const;
@@ -9,6 +11,7 @@ const NONE = "ไม่มีข้อมูล";
 
 export default function DashboardView({ env }: { env: ReturnType<typeof useEnvData> }) {
   const { weather, air, hotspots, stations } = env;
+  const now = useNow();
   const w = weather.result?.data?.current;
   const pm = air.result?.data?.pm25;
   const hs = hotspots.result;
@@ -31,9 +34,18 @@ export default function DashboardView({ env }: { env: ReturnType<typeof useEnvDa
         <MetricCard icon={<Gauge {...I} />} title="ความกดอากาศ" value={w ? formatNumber(w.pressure, 1) : NONE} unit={w ? "hPa" : undefined} />
         <MetricCard icon={<CloudFog {...I} />} title="PM2.5" value={typeof pm === "number" ? formatNumber(pm, 1) : NONE} unit={typeof pm === "number" ? "µg/m³" : undefined} />
         <MetricCard icon={<Flame {...I} />} title="จุดความร้อน" value={hs?.status === "ok" && hs.data ? formatNumber(hs.data.hotspots.length) : NONE} unit={hs?.status === "ok" ? "จุด" : undefined} />
-        {stations.result?.status === "ok" && stations.result.data?.stations.map((s) => (
-          <MetricCard key={s.id} icon={<Gauge {...I} />} title={s.name} value={s.pm25 !== undefined ? formatNumber(s.pm25, 1) : NONE} unit={s.pm25 !== undefined ? "µg/m³" : undefined} />
-        ))}
+        {stations.result?.status === "ok" && stations.result.data?.stations.map((st) => {
+          const stale = isStale(st.observedAt, now, STATION_STALE_MIN * 60_000);
+          return (
+            <MetricCard key={`${st.id}-pm`} icon={<CloudFog {...I} />} title="PM2.5 สถานี" value={stale ? "ข้อมูลเก่า" : st.pm25 !== undefined ? formatNumber(st.pm25, 1) : NONE} unit={!stale && st.pm25 !== undefined ? "µg/m³" : undefined} />
+          );
+        })}
+        {stations.result?.status === "ok" && stations.result.data?.stations.map((st) => {
+          const stale = isStale(st.observedAt, now, STATION_STALE_MIN * 60_000);
+          return (
+            <MetricCard key={`${st.id}-rh`} icon={<Droplets {...I} />} title="ความชื้น สถานี" value={stale ? "ข้อมูลเก่า" : st.humidity !== undefined ? formatNumber(st.humidity) : NONE} unit={!stale && st.humidity !== undefined ? "%" : undefined} />
+          );
+        })}
       </section>
     </>
   );

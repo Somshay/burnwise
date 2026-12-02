@@ -9,8 +9,9 @@ export function respond<T>(source: SourceInfo, body: Omit<ApiResult<T>, "source"
 }
 
 export function errMessage(e: unknown): string {
-  // Messages come from our own adapters and never contain keys or URLs.
-  return e instanceof Error ? e.message : "unknown error";
+  // Adapter errors are short, but low-level fetch errors can echo the full URL (which may hold a key). Never send URLs out.
+  const m = e instanceof Error ? e.message : "unknown error";
+  return m.replace(/https?:\/\/\S+/gi, "[url]").slice(0, 120);
 }
 
 

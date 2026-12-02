@@ -24,3 +24,19 @@ export function formatNumber(n: number, digits = 0): string {
     minimumFractionDigits: digits,
   }).format(n);
 }
+
+const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+
+export function formatClock(iso: string): string {
+  return new Intl.DateTimeFormat("th-TH", { timeZone: TIMEZONE, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+}
+
+/** วันนี้ / พรุ่งนี้ / มะรืนนี้ / date, in Bangkok time. */
+export function dayWord(iso: string, nowMs: number): string {
+  const d = new Date(iso);
+  const diff = Math.round((new Date(dayKey(d)).getTime() - new Date(dayKey(new Date(nowMs))).getTime()) / 86_400_000);
+  if (diff === 0) return "วันนี้";
+  if (diff === 1) return "พรุ่งนี้";
+  if (diff === 2) return "มะรืนนี้";
+  return new Intl.DateTimeFormat("th-TH", { timeZone: TIMEZONE, day: "numeric", month: "short" }).format(d);
+}

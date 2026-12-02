@@ -53,7 +53,14 @@ export type Station = {
   pm25?: number;
   temperature?: number;
   humidity?: number;
+  pressure?: number; // hPa at station level
+  pressureMsl?: number; // hPa converted to sea level (needs station altitude)
+  battery?: number; // %
+  locationConfirmed?: boolean; // false while the coordinates are a placeholder
 };
+
+export type StationPoint = { t: string; pm25: number | null; humidity: number | null; temperature: number | null; pressure: number | null };
+export type StationSeries = { station: { id: string; name: string; lat: number; lon: number; locationConfirmed: boolean }; points: StationPoint[] };
 
 export type StationData = { stations: Station[] };
 
@@ -73,4 +80,10 @@ export type ZoneCondition = {
   humidity: number; // %
   pressureMsl: number; // hPa, mean sea level
   pm25: number | null; // µg/m³
+  /** Which values came from a nearby station instead of the model (only when the station is close, fresh and confirmed). */
+  sources?: { humidity?: "station"; pm25?: "station"; pressureMsl?: "station" };
+  stationKm?: number;
 };
+
+export type SuitableWindow = { start: string; end: string }; // ISO, end exclusive
+export type ZoneForecast = { id: string; windows: SuitableWindow[] };

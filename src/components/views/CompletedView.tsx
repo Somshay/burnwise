@@ -38,6 +38,11 @@ export default function CompletedView() {
                   {r.markedAt && <><dt>บันทึกว่าจะเผา</dt><dd>{formatThaiDateTime(r.markedAt)}</dd></>}
                   <dt>เงื่อนไขตอนบันทึก</dt><dd>{r.verdictAtDone} <span className="muted">(เกณฑ์ตัวอย่าง)</span></dd>
                 </dl>
+                {r.pm && (
+                  <p className="muted" style={{ margin: "6px 0", fontSize: "0.9rem" }}>
+                    ฝุ่น PM2.5 ใกล้สถานี{r.pm.stationName ? ` (${r.pm.stationName} ห่าง ${formatNumber(r.pm.stationKm, 1)} กม.)` : ""}: ก่อนเผา {r.pm.baseline !== null ? formatNumber(r.pm.baseline, 1) : "ไม่มีข้อมูล"} · สูงสุด {r.pm.peak !== null ? formatNumber(r.pm.peak, 1) : "ไม่มีข้อมูล"} · ล่าสุด {r.pm.last !== null ? formatNumber(r.pm.last, 1) : "ไม่มีข้อมูล"} µg/m³{!r.pm.confirmed ? " (ตำแหน่งสถานียังเป็นค่าชั่วคราว)" : ""} ไม่ยืนยันว่าเกิดจากการเผานี้
+                  </p>
+                )}
                 {r.note && <p style={{ margin: "6px 0" }}>{r.note}</p>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {r.photo && <img src={r.photo} alt={`รูปถ่ายที่แนบกับ ${r.zoneName}`} className="done-photo" />}

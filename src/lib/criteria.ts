@@ -26,3 +26,16 @@ export function ruleText(r: Rule): string {
   if (r.min !== undefined) return `ตั้งแต่ ${r.min} ${r.unit} ขึ้นไป`;
   return `ไม่เกิน ${r.max} ${r.unit}`;
 }
+
+/**
+ * Hours of the day (Bangkok time) counted as burnable when forecasting the next suitable window.
+ * SAMPLE assumption, not an official rule: [fromHour, toHour).
+ */
+export const BURN_HOURS = { fromHour: 6, toHour: 18 } as const;
+export const FORECAST_DAYS = 3;
+
+/** Station use and burn monitoring. SAMPLE values like the rest of this file. */
+export const STATION_RADIUS_KM = 3; // plots farther than this keep model values
+export const STATION_STALE_MIN = 30; // station sends about every 10 min
+export const MONITOR_BASELINE_HOURS = 3; // pre-burn window used as the PM2.5 baseline
+export const MONITOR_RISE_UG = 10; // µg/m³ above baseline that triggers a warning

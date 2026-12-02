@@ -13,6 +13,16 @@ export type BurnRecord = {
   photo?: string; // small JPEG data URL, stays in this browser
   verdictAtDone: string; // what the sample criteria said when it was recorded
   sample: boolean; // zone data was sample data
+  pm?: PmSummary; // PM2.5 near the station around the burn (not proof the burn caused it)
+};
+
+export type PmSummary = {
+  baseline: number | null; // median PM2.5 in the hours before "will burn"
+  peak: number | null; // highest since "will burn"
+  last: number | null; // latest reading
+  stationName: string;
+  stationKm: number;
+  confirmed: boolean; // station coordinates confirmed
 };
 
 export type BurnLog = { records: BurnRecord[] };

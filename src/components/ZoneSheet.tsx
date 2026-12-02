@@ -1,10 +1,17 @@
 "use client";
 import { Check, CircleHelp, Flame, Info, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import BurnMonitor from "./BurnMonitor";
+import { summarize } from "@/lib/monitor";
+import { useApi } from "@/lib/useApi";
+import { haversineKm } from "@/lib/zones";
+import type { PmSummary } from "@/lib/burnLog";
+import type { StationSeries } from "@/lib/types";
 import { resizeImage } from "@/lib/burnLog";
-import { CRITERIA_ARE_SAMPLE, CRITERIA_NOTE } from "@/lib/criteria";
+import { BURN_HOURS, CRITERIA_ARE_SAMPLE, CRITERIA_NOTE, FORECAST_DAYS } from "@/lib/criteria";
 import { VERDICT_TEXT, type CheckStatus, type Evaluation, type Verdict } from "@/lib/evaluate";
-import { formatNumber, formatThaiDateTime } from "@/lib/format";
+import { dayWord, formatClock, formatNumber, formatThaiDateTime } from "@/lib/format";
+import type { SuitableWindow, ZoneForecast } from "@/lib/types";
 import { ZONES_ARE_SAMPLE, type BurnZone } from "@/lib/zones";
 
 type Props = {
@@ -12,9 +19,12 @@ type Props = {
   evaluation: Evaluation;
   time?: string;
   markedAt?: string;
+  forecast?: ZoneForecast;
+  forecastState: "loading" | "ok" | "error";
+  now: number;
   onToggleMark: () => void;
   /** Returns an error message, or null when saved. */
-  onComplete: (d: { doneAt: string; note: string; photo?: string }) => string | null;
+  onComplete: (d: { doneAt: string; note: string; photo?: string; pm?: PmSummary }) => string | null;
   onClose: () => void;
 };
 
@@ -32,7 +42,32 @@ function nowLocal(): string {
   return d.toISOString().slice(0, 16);
 }
 
-export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, onToggleMark, onComplete, onClose }: Props) {
+function windowText(w: SuitableWindow, now: number): string {
+  if (new Date(w.start).getTime() <= now) return `ตอนนี้ ถึง ${formatClock(w.end)}`;
+  return `${dayWord(w.start, now)} ${formatClock(w.start)}–${formatClock(w.end)}`;
+}
+
+function waitText(w: SuitableWindow, now: number): string | null {
+  const ms = new Date(w.start).getTime() - now;
+  if (ms <= 0) return null;
+  const h = Math.round(ms / 3_600_000);
+  return h < 1 ? "อีกไม่ถึง 1 ชั่วโมง" : h < 24 ? `อีกประมาณ ${h} ชั่วโมง` : null;
+}
+
+export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, forecast, forecastState, now, onToggleMark, onComplete, onClose }: Props) {
+  const series = useApi<StationSeries>(markedAt ? "/api/station-series?hours=24" : null);
+  const refreshSeries = series.refresh;
+  useEffect(() => {
+    if (!markedAt) return;
+    const id = setInterval(refreshSeries, 120_000);
+    return () => clearInterval(id);
+  }, [markedAt, refreshSeries]);
+  const stationData = series.result?.status === "ok" ? series.result.data : undefined;
+  const summary = useMemo(() => (stationData && markedAt ? summarize(stationData.points, new Date(markedAt).getTime(), now) : null), [stationData, markedAt, now]);
+  const km = stationData ? haversineKm(zone, stationData.station) : null;
+  const monitorState: "loading" | "ok" | "error" | "off" = !markedAt ? "off" : series.result?.status === "not_configured" ? "off" : series.networkError || series.result?.status === "error" ? "error" : series.result ? "ok" : "loading";
+  const upcoming = (forecast?.windows ?? []).filter((w) => new Date(w.end).getTime() > now);
+  const next = upcoming[0];
   const [completing, setCompleting] = useState(false);
   const [doneAt, setDoneAt] = useState("");
   const [note, setNote] = useState("");
@@ -49,7 +84,8 @@ export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, onTogg
   }
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const err = onComplete({ doneAt: new Date(doneAt).toISOString(), note: note.trim(), photo });
+    const pm: PmSummary | undefined = stationData && summary ? { baseline: summary.baseline, peak: summary.peak, last: summary.current, stationName: stationData.station.name, stationKm: Math.round((km ?? 0) * 10) / 10, confirmed: stationData.station.locationConfirmed } : undefined;
+    const err = onComplete({ doneAt: new Date(doneAt).toISOString(), note: note.trim(), photo, pm });
     if (err) setError(err);
   }
 
@@ -68,6 +104,21 @@ export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, onTogg
           <div className="verdict-reason">{ev.reason}</div>
           {ev.verdict === "unsuitable" && !markedAt && <div className="verdict-reason"><strong>ทบทวนก่อนตัดสินใจเผา</strong></div>}
         </div>
+      </div>
+
+      {markedAt && !completing && <BurnMonitor state={monitorState} data={stationData} summary={summary} km={km} markedAt={markedAt} />}
+
+      <div className="next-window">
+        <div className="next-label">ช่วงที่คาดว่าเหมาะสมถัดไป</div>
+        {forecastState === "loading" && <div className="next-value">กำลังคำนวณ…</div>}
+        {forecastState === "error" && <div className="next-value">ยังคาดการณ์ไม่ได้</div>}
+        {forecastState === "ok" && (next ? (
+          <>
+            <div className="next-value">{windowText(next, now)}</div>
+            {waitText(next, now) && <div className="next-wait">{waitText(next, now)}</div>}
+          </>
+        ) : <div className="next-value">ไม่พบใน {FORECAST_DAYS} วันข้างหน้า</div>)}
+        <div className="fine">พยากรณ์ อาจเปลี่ยนแปลง</div>
       </div>
 
       {!completing && (
@@ -114,10 +165,14 @@ export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, onTogg
           {ev.checks.map((k) => (
             <li key={k.id} className={`check-row ${k.status}`}>
               <span className="check-ico">{ICON[k.status]}</span>
-              <span className="check-main"><b>{k.label}</b> {k.value}<small>เกณฑ์: {k.rule}</small></span>
+              <span className="check-main"><b>{k.label}</b> {k.value}{k.source && <span className={`src ${k.source}`}>{k.source === "station" ? "วัดจริง" : "แบบจำลอง"}</span>}<small>เกณฑ์: {k.rule}</small></span>
             </li>
           ))}
         </ul>
+        {upcoming.length > 1 && (
+          <p className="muted"><b>ช่วงที่คาดว่าเหมาะสม:</b> {upcoming.slice(0, 3).map((w) => windowText(w, now)).join(" · ")}</p>
+        )}
+        {CRITERIA_ARE_SAMPLE && <p className="muted fine">นับเฉพาะช่วง {BURN_HOURS.fromHour}:00–{BURN_HOURS.toHour}:00 (ตัวอย่าง) </p>}
         {CRITERIA_ARE_SAMPLE && <p className="muted fine">{CRITERIA_NOTE} ค่าลม ฝุ่น และความกดอากาศมาจากแบบจำลอง ไม่ใช่เครื่องวัดในพื้นที่</p>}
         <p className="muted fine">{markedAt ? `บันทึกว่าจะเผาเมื่อ ${formatThaiDateTime(markedAt)} · ` : ""}บันทึกในเครื่องคุณเท่านั้น ยังไม่ได้แจ้งหน่วยงานหรือผู้อื่น และไม่ใช่การขออนุญาต</p>
       </details>

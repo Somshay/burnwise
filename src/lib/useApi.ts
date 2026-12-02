@@ -4,11 +4,12 @@ import type { ApiResult } from "./types";
 
 type State<T> = { loading: boolean; result?: ApiResult<T>; networkError?: boolean };
 
-export function useApi<T>(url: string) {
-  const [state, setState] = useState<State<T>>({ loading: true });
+export function useApi<T>(url: string | null) {
+  const [state, setState] = useState<State<T>>({ loading: Boolean(url) });
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
+    if (!url) return;
     const ctrl = new AbortController();
     fetch(url, { signal: ctrl.signal, cache: "no-store" })
       .then((r) => r.json() as Promise<ApiResult<T>>)

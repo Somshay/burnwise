@@ -262,3 +262,20 @@ th { color: var(--ink-soft); font-weight: 600; font-size: 0.9rem; }
 .more summary { cursor: pointer; font-weight: 600; min-height: 48px; display: flex; align-items: center; color: var(--info); }
 .more .muted { margin: 4px 0; }
 .done-form .field label { font-size: 1.05rem; }
+.next-window { margin: 8px 0; padding: 10px 14px; border-radius: 14px; background: var(--surface-strong); border: 1px solid var(--border); }
+.next-label { font-size: 0.9rem; color: var(--ink-soft); }
+.next-value { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+.next-wait { font-size: 1.05rem; font-weight: 600; color: var(--info); }
+.src { display: inline-block; margin-left: 6px; font-size: 0.72rem; font-weight: 600; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; vertical-align: 2px; }
+.src.station { color: var(--info); }
+.src.model { color: var(--ink-soft); }
+.monitor { margin: 8px 0; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-strong); }
+.monitor.warn { border: 2px solid var(--danger); background: var(--danger-bg); color: var(--danger); }
+.monitor-head { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--ink-soft); }
+.monitor.warn .monitor-head { color: inherit; }
+.monitor-text { font-size: 1.1rem; font-weight: 600; line-height: 1.35; margin: 2px 0; }
+.monitor-more summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; color: var(--info); }
+.monitor.warn .monitor-more summary { color: inherit; }
+.monitor-warn { color: var(--warn); font-weight: 600; }
+.station-pin { background: none; border: 0; }
+.station-pin span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #0c447c; color: #fff; font-size: 16px; border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.4); }

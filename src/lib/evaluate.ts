@@ -5,7 +5,7 @@ import type { BurnZone } from "./zones";
 
 export type Verdict = "suitable" | "unsuitable" | "unknown";
 export type CheckStatus = "pass" | "fail" | "unknown" | "info";
-export type Check = { id: string; label: string; value: string; rule: string; status: CheckStatus; note?: string; plain?: string };
+export type Check = { id: string; label: string; value: string; rule: string; status: CheckStatus; note?: string; plain?: string; source?: "station" | "model" };
 export type Evaluation = { verdict: Verdict; checks: Check[]; reason: string };
 
 export const VERDICT_TEXT: Record<Verdict, string> = {
@@ -23,13 +23,15 @@ export function evaluate(zone: BurnZone, c: ZoneCondition | undefined, stale: bo
   if (!c) return { verdict: "unknown", checks: [], reason: "ยังไม่มีข้อมูลของจุดนี้" };
 
   const values: Record<RuleId, number | null> = { windSpeed: c.windSpeed, humidity: c.humidity, pm25: c.pm25, pressure: c.pressureMsl };
+  const srcOf = (id: RuleId): "station" | "model" =>
+    (id === "humidity" && c.sources?.humidity) || (id === "pm25" && c.sources?.pm25) || (id === "pressure" && c.sources?.pressureMsl) ? "station" : "model";
   const checks: Check[] = RULES.map((r) => {
     const v = values[r.id];
-    if (v === null || !Number.isFinite(v)) return { id: r.id, label: r.label, value: "ไม่มีข้อมูล", rule: ruleText(r), status: "unknown" as const, note: r.why };
+    if (v === null || !Number.isFinite(v)) return { id: r.id, label: r.label, value: "ไม่มีข้อมูล", rule: ruleText(r), status: "unknown" as const, note: r.why, source: srcOf(r.id) };
     const tooLow = r.min !== undefined && v < r.min;
     const tooHigh = r.max !== undefined && v > r.max;
     const plain = tooLow ? r.low : tooHigh ? r.high : undefined;
-    return { id: r.id, label: r.label, value: `${formatNumber(v, 1)} ${r.unit}`, rule: ruleText(r), status: tooLow || tooHigh ? ("fail" as const) : ("pass" as const), note: r.why, plain };
+    return { id: r.id, label: r.label, value: `${formatNumber(v, 1)} ${r.unit}`, rule: ruleText(r), status: tooLow || tooHigh ? ("fail" as const) : ("pass" as const), note: r.why, plain, source: srcOf(r.id) };
   });
 
   const downwind = (c.windDirection + 180) % 360;

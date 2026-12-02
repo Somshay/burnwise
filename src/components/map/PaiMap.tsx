@@ -20,6 +20,8 @@ export type MapProps = {
   tall?: boolean;
   user?: { lat: number; lon: number; accuracy: number } | null;
   zones?: ZonePin[];
+  stations?: { id: string; name: string; lat: number; lon: number; label: string }[];
+  showStations?: boolean;
   onZoneSelect?: (id: string) => void;
   focus?: { lat: number; lon: number; seq: number } | null;
   fill?: boolean; // fill the parent height (single-page hero map)
@@ -121,6 +123,11 @@ export default function PaiMap(p: MapProps) {
           </>
         )}
         {p.zones && <ZoneCluster zones={p.zones} onSelect={p.onZoneSelect} />}
+        {p.showStations !== false && p.stations?.map((st) => (
+          <Marker key={st.id} position={[st.lat, st.lon]} icon={L.divIcon({ className: "station-pin", html: "<span>◆</span>", iconSize: [30, 30] })} keyboard>
+            <Popup><strong>{st.name}</strong><br />{st.label}</Popup>
+          </Marker>
+        ))}
         <FlyToUser user={p.user} />
         <FlyToFocus focus={p.focus} />
         <ClickHandler onPick={p.onPick} />

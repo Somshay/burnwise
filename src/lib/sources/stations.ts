@@ -1,9 +1,10 @@
 import "server-only";
 import { USER_AGENT } from "../config";
 import type { Station } from "../types";
+import { fetchStationLatest, supabaseConfigured } from "./stationSupabase";
 
 export function stationsConfigured(): boolean {
-  return Boolean(process.env.STATION_API_URL);
+  return supabaseConfigured() || Boolean(process.env.STATION_API_URL);
 }
 
 /**
@@ -11,6 +12,10 @@ export function stationsConfigured(): boolean {
  * { "stations": [ { "id", "name", "lat", "lon", "observedAt" (ISO), "pm25"?, "temperature"?, "humidity"? } ] }
  */
 export async function fetchStations(): Promise<Station[]> {
+  if (supabaseConfigured()) {
+    const s = await fetchStationLatest();
+    return s ? [s] : [];
+  }
   const url = process.env.STATION_API_URL;
   if (!url) throw new Error("STATION_API_URL not set");
   const headers: Record<string, string> = { "User-Agent": USER_AGENT };

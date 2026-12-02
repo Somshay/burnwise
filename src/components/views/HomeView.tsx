@@ -4,9 +4,10 @@ import { ChevronDown, LocateFixed } from "lucide-react";
 import { useMemo, useState } from "react";
 import PaiMapLazy from "@/components/map/PaiMapLazy";
 import { GEO_MESSAGE, useGeolocation } from "@/lib/useGeolocation";
+import { formatClock } from "@/lib/format";
 import { isStale, useApi, useNow } from "@/lib/useApi";
 import { useEnvData } from "@/lib/useEnvData";
-import type { BoundaryData, FarmlandData, ZoneCondition } from "@/lib/types";
+import type { BoundaryData, FarmlandData, ZoneCondition, ZoneForecast } from "@/lib/types";
 import ZoneSheet from "@/components/ZoneSheet";
 import { BURN_LOG_KEY, EMPTY_LOG, type BurnLog } from "@/lib/burnLog";
 import { useLocalStore } from "@/lib/useLocalStore";
@@ -24,8 +25,9 @@ export default function HomeView() {
   const boundary = useApi<BoundaryData>("/api/boundary");
   const farmland = useApi<FarmlandData>("/api/farmland");
   const geo = useGeolocation();
-  const [layers, setLayers] = useState({ zones: true, farmland: true, wind: true, hotspots: true });
+  const [layers, setLayers] = useState({ zones: true, farmland: true, wind: true, hotspots: true, station: true });
   const conditions = useApi<ZoneCondition[]>("/api/zone-conditions");
+  const forecast = useApi<ZoneForecast[]>("/api/zone-forecast");
   const now = useNow();
   const [marks, setMarks] = useLocalStore<Record<string, string>>("burnwise-burn-marks", {});
   const [log, setLog] = useLocalStore<BurnLog>(BURN_LOG_KEY, EMPTY_LOG);
@@ -48,6 +50,10 @@ export default function HomeView() {
     evals.forEach((e) => { c[e.ev.verdict]++; });
     return c;
   }, [evals]);
+  const stationPins = useMemo(() => (env.stations.result?.data?.stations ?? []).map((st) => ({
+    id: st.id, name: st.name, lat: st.lat, lon: st.lon,
+    label: [st.pm25 !== undefined ? `PM2.5 ${st.pm25.toFixed(1)} µg/m³` : null, st.humidity !== undefined ? `ความชื้น ${Math.round(st.humidity)}%` : null, `ข้อมูล ${formatClock(st.observedAt)} น.`, st.locationConfirmed === false ? "ตำแหน่งสถานียังเป็นค่าชั่วคราว" : null].filter(Boolean).join(" · "),
+  })), [env.stations.result]);
   const selected = ZONES.find((z) => z.id === selectedId) ?? null;
   const near = geo.pos ? nearestZone(geo.pos) : null;
   const cur = env.weather.result?.data?.current;
@@ -67,6 +73,8 @@ export default function HomeView() {
             hotspots={env.hotspots.result?.data?.hotspots}
             wind={cur ? { speed: cur.windSpeed, direction: cur.windDirection } : undefined}
             zones={layers.zones ? pins : undefined}
+            stations={stationPins}
+            showStations={layers.station}
             onZoneSelect={setSelectedId}
             focus={focus}
             showFarmland={layers.farmland}
@@ -75,6 +83,7 @@ export default function HomeView() {
           />
           <div className="hero-chips" role="group" aria-label="ชั้นข้อมูลบนแผนที่">
             <button type="button" className="chip glass" aria-pressed={layers.zones} onClick={() => toggle("zones")}>แปลงเผา</button>
+            {stationPins.length > 0 && <button type="button" className="chip glass" aria-pressed={layers.station} onClick={() => toggle("station")}>สถานี</button>}
             <button type="button" className="chip glass" aria-pressed={layers.farmland} onClick={() => toggle("farmland")}>พื้นที่เกษตร</button>
             <button type="button" className="chip glass" aria-pressed={layers.wind} onClick={() => toggle("wind")}>ลม</button>
             <button type="button" className="chip glass" aria-pressed={layers.hotspots} onClick={() => toggle("hotspots")}>จุดความร้อน</button>
@@ -89,14 +98,17 @@ export default function HomeView() {
               evaluation={evals.get(selected.id)!.ev}
               time={evals.get(selected.id)?.cond?.time}
               markedAt={marks[selected.id]}
+              forecast={forecast.result?.data?.find((f) => f.id === selected.id)}
+              forecastState={forecast.networkError || forecast.result?.status === "error" ? "error" : forecast.result ? "ok" : "loading"}
+              now={now}
               onToggleMark={() => {
                 const next = { ...marks };
                 if (next[selected.id]) delete next[selected.id]; else next[selected.id] = new Date().toISOString();
                 setMarks(next);
               }}
-              onComplete={({ doneAt, note, photo }) => {
+              onComplete={({ doneAt, note, photo, pm }) => {
                 const z = selected;
-                const record = { id: `${z.id}-${Date.now()}`, zoneId: z.id, zoneName: z.name, rai: z.rai, material: z.material, markedAt: marks[z.id], doneAt, note, photo, verdictAtDone: VERDICT_TEXT[evals.get(z.id)?.ev.verdict ?? "unknown"], sample: ZONES_ARE_SAMPLE };
+                const record = { id: `${z.id}-${Date.now()}`, zoneId: z.id, zoneName: z.name, rai: z.rai, material: z.material, markedAt: marks[z.id], doneAt, note, photo, verdictAtDone: VERDICT_TEXT[evals.get(z.id)?.ev.verdict ?? "unknown"], sample: ZONES_ARE_SAMPLE, pm };
                 if (!setLog({ records: [record, ...log.records] })) return "บันทึกไม่ได้ พื้นที่เก็บข้อมูลในเครื่องเต็มหรือถูกปิดไว้ ลองลบรายการเก่าหรือไม่แนบรูป";
                 const next = { ...marks }; delete next[z.id]; setMarks(next);
                 setSelectedId(null);
