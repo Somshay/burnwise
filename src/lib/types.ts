@@ -70,6 +70,8 @@ export type FarmlandData = {
   geojson: GeoJSON.FeatureCollection;
   count: number;
   truncated: boolean;
+  /** Date (YYYY-MM-DD) the OpenStreetMap snapshot was taken. */
+  snapshotAt?: string;
 };
 
 export type ZoneCondition = {
