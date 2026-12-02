@@ -27,7 +27,7 @@ export default function DashboardView({ env }: { env: ReturnType<typeof useEnvDa
         <MetricCard
           icon={<Compass {...I} />}
           title="ทิศทางลม"
-          value={w ? <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{compassThai(w.windDirection)}<span aria-hidden="true" style={{ display: "inline-block", transform: `rotate(${(w.windDirection + 180) % 360}deg)` }}>↑</span></span> : NONE}
+          value={w ? <span className="wind-dir"><span aria-hidden="true" className="wind-dir-arrow" style={{ transform: `rotate(${(w.windDirection + 180) % 360}deg)` }}>↑</span><span className="wind-dir-name">{compassThai(w.windDirection)}</span></span> : NONE}
           unit={w ? `${Math.round(w.windDirection)}°` : undefined}
         />
         <MetricCard icon={<Droplets {...I} />} title="ความชื้น" value={w ? formatNumber(w.humidity) : NONE} unit={w ? "%" : undefined} />
