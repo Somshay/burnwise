@@ -3,9 +3,16 @@ import { NextResponse } from "next/server";
 import { PAI_BBOX, PAI_CENTER } from "./config";
 import type { ApiResult, SourceInfo } from "./types";
 
-export function respond<T>(source: SourceInfo, body: Omit<ApiResult<T>, "source" | "fetchedAt">) {
+/**
+ * `cacheSeconds` lets the CDN share one upstream call between many visitors (Open-Meteo is a free,
+ * rate-limited service). Only successful responses are cached; errors and "not configured" never are.
+ */
+export function respond<T>(source: SourceInfo, body: Omit<ApiResult<T>, "source" | "fetchedAt">, cacheSeconds = 0) {
   const result: ApiResult<T> = { ...body, source, fetchedAt: new Date().toISOString() };
-  return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+  const cache = body.status === "ok" && cacheSeconds > 0
+    ? `public, max-age=0, s-maxage=${cacheSeconds}, stale-while-revalidate=${cacheSeconds * 2}`
+    : "no-store";
+  return NextResponse.json(result, { headers: { "Cache-Control": cache } });
 }
 
 export function errMessage(e: unknown): string {

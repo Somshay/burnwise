@@ -6,7 +6,7 @@ const source: SourceInfo = { name: "OpenStreetMap (Overpass) © ผู้ร่�
 
 export async function GET() {
   try {
-    return respond<FarmlandData>(source, { status: "ok", data: await fetchFarmland() });
+    return respond<FarmlandData>(source, { status: "ok", data: await fetchFarmland() }, 86400);
   } catch (e) {
     return respond<FarmlandData>(source, { status: "error", message: errMessage(e) });
   }

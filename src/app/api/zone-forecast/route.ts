@@ -7,7 +7,7 @@ const source: SourceInfo = { name: "Open-Meteo (พยากรณ์จาก�
 
 export async function GET() {
   try {
-    return respond<ZoneForecast[]>(source, { status: "ok", data: await fetchZoneForecast(ZONES) });
+    return respond<ZoneForecast[]>(source, { status: "ok", data: await fetchZoneForecast(ZONES) }, 600);
   } catch (e) {
     return respond<ZoneForecast[]>(source, { status: "error", message: errMessage(e) });
   }

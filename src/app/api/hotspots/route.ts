@@ -13,7 +13,7 @@ export async function GET() {
     return respond<HotspotData>(source, {
       status: "ok",
       data: { hotspots, windowNote: "การตรวจจับจากดาวเทียมในรอบประมาณ 24 ชั่วโมง ดาวเทียมผ่านเป็นช่วงเวลา การไม่พบจุดไม่ได้ยืนยันว่าไม่มีไฟ" },
-    });
+    }, 600);
   } catch (e) {
     return respond<HotspotData>(source, { status: "error", message: errMessage(e) });
   }

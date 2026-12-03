@@ -13,7 +13,7 @@ export async function GET() {
     return respond<StationData>(source(), { status: "not_configured", message: "ยังไม่ได้ตั้งค่า STATION_API_URL" });
   }
   try {
-    return respond<StationData>(source(), { status: "ok", data: { stations: await fetchStations() } });
+    return respond<StationData>(source(), { status: "ok", data: { stations: await fetchStations() } }, 60);
   } catch (e) {
     return respond<StationData>(source(), { status: "error", message: errMessage(e) });
   }

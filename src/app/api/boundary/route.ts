@@ -6,7 +6,7 @@ const source: SourceInfo = { name: "OpenStreetMap (Nominatim) © ผู้ร่
 
 export async function GET() {
   try {
-    return respond<BoundaryData>(source, { status: "ok", data: await fetchBoundary() });
+    return respond<BoundaryData>(source, { status: "ok", data: await fetchBoundary() }, 86400);
   } catch (e) {
     return respond<BoundaryData>(source, { status: "error", message: errMessage(e) });
   }

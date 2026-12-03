@@ -7,7 +7,7 @@ const source: SourceInfo = { name: "Open-Meteo Air Quality (แบบจำล�
 export async function GET(request: Request) {
   const { lat, lon } = pointFromUrl(request.url);
   try {
-    return respond<AirData>(source, { status: "ok", data: await fetchAir(lat, lon) });
+    return respond<AirData>(source, { status: "ok", data: await fetchAir(lat, lon) }, 300);
   } catch (e) {
     return respond<AirData>(source, { status: "error", message: errMessage(e) });
   }

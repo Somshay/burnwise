@@ -8,7 +8,7 @@ const source: SourceInfo = { name: "Open-Meteo (แบบจำลองสภ�
 
 export async function GET() {
   try {
-    return respond<ZoneCondition[]>(source, { status: "ok", data: await applyStation(await fetchZoneConditions(ZONES), ZONES) });
+    return respond<ZoneCondition[]>(source, { status: "ok", data: await applyStation(await fetchZoneConditions(ZONES), ZONES) }, 300);
   } catch (e) {
     return respond<ZoneCondition[]>(source, { status: "error", message: errMessage(e) });
   }

@@ -7,7 +7,7 @@ const source: SourceInfo = { name: "Open-Meteo (แบบจำลองสภ�
 export async function GET(request: Request) {
   const { lat, lon } = pointFromUrl(request.url);
   try {
-    return respond<WeatherData>(source, { status: "ok", data: await fetchWeather(lat, lon) });
+    return respond<WeatherData>(source, { status: "ok", data: await fetchWeather(lat, lon) }, 300);
   } catch (e) {
     return respond<WeatherData>(source, { status: "error", message: errMessage(e) });
   }

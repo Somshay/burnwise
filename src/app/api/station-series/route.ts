@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const m = stationMeta();
   try {
     const points = await fetchStationSeries(hours);
-    return respond<StationSeries>(source(), { status: "ok", data: { station: { id: String(m.origin), name: m.name, lat: m.lat, lon: m.lon, locationConfirmed: m.confirmed, isTest: m.test || undefined }, points } });
+    return respond<StationSeries>(source(), { status: "ok", data: { station: { id: String(m.origin), name: m.name, lat: m.lat, lon: m.lon, locationConfirmed: m.confirmed, isTest: m.test || undefined }, points } }, 60);
   } catch (e) {
     return respond<StationSeries>(source(), { status: "error", message: errMessage(e) });
   }
