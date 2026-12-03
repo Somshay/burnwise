@@ -125,7 +125,8 @@ export default function ReportView() {
 
         {/* honeypot: hidden from people and assistive tech */}
         <div aria-hidden="true" style={{ position: "absolute", left: "-9999px" }}>
-          <label>เว็บไซต์<input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+          {/* neutral name/label so browser autofill (which keys on "website", "url", "email"…) never fills it for real users */}
+          <label>ห้ามกรอก<input type="text" name="hp-trap-7" tabIndex={-1} autoComplete="off" data-lpignore="true" data-1p-ignore="true" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
         </div>
 
         {error && <ErrorState title="ส่งไม่สำเร็จ">{error}</ErrorState>}
