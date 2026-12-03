@@ -41,9 +41,14 @@ create index if not exists readings_origin_created_idx
 -- ฝั่งส่งข้อมูล (Raspberry Pi) ใช้ service_role key เขียนเท่านั้น ห้ามใส่ key นี้ในเว็บ
 alter table public.readings enable row level security;
 
+-- โปรเจกต์ที่ปิด "Grant API access to new tables automatically" ต้องให้สิทธิ์เอง
+-- มิฉะนั้น Pi ส่งข้อมูลไม่ได้ (HTTP 403, permission denied for table readings)
+grant select, insert on public.readings to service_role;
+
 -- view สาธารณะแบบอ่านอย่างเดียว (เว็บอ่านผ่าน anon key)
+-- security_invoker = false: view อ่านตารางดิบด้วยสิทธิ์เจ้าของ view ผู้เรียก (anon) จึงไม่ต้องมีสิทธิ์บนตารางดิบ
 -- ค่า -99 คือ sentinel เซนเซอร์เสีย และความดัน < 900 hPa ถือเป็นค่าผิดปกติ -> null
-create or replace view public.station_series_public as
+create or replace view public.station_series_public with (security_invoker = false) as
 select
   origin,
   created_at as ts,
@@ -53,7 +58,7 @@ select
   nullif(pm2_5, -99)       as pm2_5
 from public.readings;
 
-create or replace view public.station_latest_public as
+create or replace view public.station_latest_public with (security_invoker = false) as
 select distinct on (origin)
   origin,
   created_at as ts,

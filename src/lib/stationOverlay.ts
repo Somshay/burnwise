@@ -22,7 +22,7 @@ export async function applyStation(conds: ZoneCondition[], zones: BurnZone[]): P
   if (!supabaseConfigured()) return conds;
   try {
     const st = await latest();
-    if (!st || !st.locationConfirmed) return conds;
+    if (!st || !st.locationConfirmed || st.isTest) return conds; // test/simulated data never judges plots
     if (Date.now() - new Date(st.observedAt).getTime() > STATION_STALE_MIN * 60_000) return conds;
     const byId = new Map(zones.map((z) => [z.id, z]));
     return conds.map((c) => {

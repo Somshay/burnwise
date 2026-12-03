@@ -6,7 +6,7 @@ import type { Station, StationPoint } from "../types";
  * Field station data from Supabase, through two READ-ONLY views (see supabase/station_public_views.sql).
  * Uses the public anon key on the server. NEVER use the service_role key here.
  * Env: SUPABASE_URL, SUPABASE_ANON_KEY, STATION_ORIGIN, STATION_NAME, STATION_LAT, STATION_LON,
- *      STATION_ALT_M, STATION_LOCATION_CONFIRMED.
+ *      STATION_ALT_M, STATION_LOCATION_CONFIRMED, STATION_TEST (true = simulated/bench data).
  */
 export function supabaseConfigured(): boolean {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
@@ -22,6 +22,7 @@ export function stationMeta() {
     lon: num(process.env.STATION_LON, PAI_CENTER.lon) as number,
     altM: num(process.env.STATION_ALT_M, null),
     confirmed: process.env.STATION_LOCATION_CONFIRMED === "true",
+    test: process.env.STATION_TEST === "true",
   };
 }
 
@@ -71,6 +72,7 @@ export async function fetchStationLatest(): Promise<Station | null> {
     pressureMsl: pressure !== null && m.altM !== null && temp !== null ? Math.round(toMsl(pressure, temp, m.altM) * 10) / 10 : undefined,
     battery: clean(r.battery, -1, 100) ?? undefined,
     locationConfirmed: m.confirmed,
+    isTest: m.test || undefined,
   };
 }
 

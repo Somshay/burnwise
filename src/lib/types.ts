@@ -57,10 +57,11 @@ export type Station = {
   pressureMsl?: number; // hPa converted to sea level (needs station altitude)
   battery?: number; // %
   locationConfirmed?: boolean; // false while the coordinates are a placeholder
+  isTest?: boolean; // true when STATION_TEST=true: simulated / bench data, never used to judge plots
 };
 
 export type StationPoint = { t: string; pm25: number | null; humidity: number | null; temperature: number | null; pressure: number | null };
-export type StationSeries = { station: { id: string; name: string; lat: number; lon: number; locationConfirmed: boolean }; points: StationPoint[] };
+export type StationSeries = { station: { id: string; name: string; lat: number; lon: number; locationConfirmed: boolean; isTest?: boolean }; points: StationPoint[] };
 
 export type StationData = { stations: Station[] };
 

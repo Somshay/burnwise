@@ -21,6 +21,9 @@ export default function DashboardView({ env }: { env: ReturnType<typeof useEnvDa
     <>
       <h2 style={{ fontSize: "1.4rem" }}>แดชบอร์ด</h2>
       {failed && <p role="alert" className="muted">{failed}</p>}
+      {stations.result?.status === "ok" && stations.result.data?.stations.some((st) => st.isTest) && (
+        <p role="status" className="state warn" style={{ marginTop: 8 }}>ค่าที่ติดป้าย “สถานี (ทดสอบ)” เป็นข้อมูลจำลองหรือจากสถานีตั้งโต๊ะ ไม่ใช่ค่าจากพื้นที่จริง และไม่ถูกนำไปตัดสินว่าเผาได้หรือไม่</p>
+      )}
       <section aria-label="ค่าสภาพอากาศ" className="grid cards compact" style={{ marginTop: 10 }}>
         <MetricCard icon={<Thermometer {...I} />} title="อุณหภูมิ" value={w ? formatNumber(w.temperature, 1) : NONE} unit={w ? "°C" : undefined} />
         <MetricCard icon={<Wind {...I} />} title="ความเร็วลม" value={w ? formatNumber(w.windSpeed, 1) : NONE} unit={w ? "กม./ชม." : undefined} />
@@ -37,13 +40,13 @@ export default function DashboardView({ env }: { env: ReturnType<typeof useEnvDa
         {stations.result?.status === "ok" && stations.result.data?.stations.map((st) => {
           const stale = isStale(st.observedAt, now, STATION_STALE_MIN * 60_000);
           return (
-            <MetricCard key={`${st.id}-pm`} icon={<CloudFog {...I} />} title="PM2.5 สถานี" value={stale ? "ข้อมูลเก่า" : st.pm25 !== undefined ? formatNumber(st.pm25, 1) : NONE} unit={!stale && st.pm25 !== undefined ? "µg/m³" : undefined} />
+            <MetricCard key={`${st.id}-pm`} icon={<CloudFog {...I} />} title={st.isTest ? "PM2.5 สถานี (ทดสอบ)" : "PM2.5 สถานี"} value={stale ? "ข้อมูลเก่า" : st.pm25 !== undefined ? formatNumber(st.pm25, 1) : NONE} unit={!stale && st.pm25 !== undefined ? "µg/m³" : undefined} />
           );
         })}
         {stations.result?.status === "ok" && stations.result.data?.stations.map((st) => {
           const stale = isStale(st.observedAt, now, STATION_STALE_MIN * 60_000);
           return (
-            <MetricCard key={`${st.id}-rh`} icon={<Droplets {...I} />} title="ความชื้น สถานี" value={stale ? "ข้อมูลเก่า" : st.humidity !== undefined ? formatNumber(st.humidity) : NONE} unit={!stale && st.humidity !== undefined ? "%" : undefined} />
+            <MetricCard key={`${st.id}-rh`} icon={<Droplets {...I} />} title={st.isTest ? "ความชื้น สถานี (ทดสอบ)" : "ความชื้น สถานี"} value={stale ? "ข้อมูลเก่า" : st.humidity !== undefined ? formatNumber(st.humidity) : NONE} unit={!stale && st.humidity !== undefined ? "%" : undefined} />
           );
         })}
       </section>
