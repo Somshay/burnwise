@@ -1,14 +1,24 @@
 "use client";
-import { Trash2 } from "lucide-react";
+import { CloudUpload, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/states/states";
-import { BURN_LOG_KEY, EMPTY_LOG, type BurnLog } from "@/lib/burnLog";
+import { BURN_LOG_KEY, EMPTY_LOG, sendBurnRecord, type BurnLog } from "@/lib/burnLog";
 import { formatNumber, formatThaiDateTime } from "@/lib/format";
 import { useLocalStore } from "@/lib/useLocalStore";
 
 export default function CompletedView() {
   const [log, setLog] = useLocalStore<BurnLog>(BURN_LOG_KEY, EMPTY_LOG);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const [sendErr, setSendErr] = useState<Record<string, string>>({});
+  async function retry(id: string) {
+    const r = log.records.find((x) => x.id === id);
+    if (!r) return;
+    setSending(id);
+    const res = await sendBurnRecord(r);
+    setSendErr((e) => ({ ...e, [id]: res.ok ? "" : res.message ?? "ส่งไม่สำเร็จ" }));
+    setSending(null);
+  }
   const records = [...log.records].sort((a, b) => b.doneAt.localeCompare(a.doneAt));
   const totalRai = records.reduce((a, r) => a + r.rai, 0);
 
@@ -16,7 +26,7 @@ export default function CompletedView() {
     <>
       <div className="page-head">
         <h1>รายการเผาเสร็จสิ้น</h1>
-        <p>รายการที่คุณกดบันทึกว่าเผาเสร็จแล้วจากแผนที่ เก็บในเครื่องนี้เท่านั้น ไม่ได้ส่งถึงหน่วยงานหรือผู้อื่น ไม่มีการตรวจสอบหรือยืนยัน และจะหายถ้าล้างข้อมูลเบราว์เซอร์</p>
+        <p>รายการที่คุณกดบันทึกว่าเผาเสร็จแล้วจากแผนที่ เก็บไว้ในเครื่องนี้ และส่งสำเนาเข้าระบบ (ถ้าส่งสำเร็จจะมีป้าย «ส่งเข้าระบบแล้ว») ข้อมูลเป็นคำบอกเล่าของคุณ ไม่มีการตรวจสอบหรือยืนยัน ยังไม่มีเจ้าหน้าที่เฝ้าดู และการลบในหน้านี้ไม่ลบสำเนาที่ส่งไปแล้ว</p>
       </div>
 
       {records.length === 0 ? (
@@ -30,6 +40,7 @@ export default function CompletedView() {
                 <div className="done-head">
                   <strong>{r.zoneName}</strong>
                   {r.sample && <span className="badge sample">ข้อมูลตัวอย่าง</span>}
+                  <span className={`badge ${r.sentAt ? "model" : "sample"}`} role="status">{r.sentAt ? "ส่งเข้าระบบแล้ว" : "ยังไม่ได้ส่ง (อยู่ในเครื่องนี้เท่านั้น)"}</span>
                 </div>
                 <p className="muted" style={{ margin: "2px 0 6px" }}>เผาเสร็จ {formatThaiDateTime(r.doneAt)}</p>
                 <dl className="done-dl">
@@ -46,7 +57,13 @@ export default function CompletedView() {
                 {r.note && <p style={{ margin: "6px 0" }}>{r.note}</p>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {r.photo && <img src={r.photo} alt={`รูปถ่ายที่แนบกับ ${r.zoneName}`} className="done-photo" />}
+                {sendErr[r.id] && <p role="alert" className="muted" style={{ margin: "4px 0" }}>{sendErr[r.id]}</p>}
                 <div className="actions" style={{ marginTop: 8 }}>
+                  {!r.sentAt && (
+                    <button type="button" className="btn" disabled={sending === r.id} onClick={() => retry(r.id)}>
+                      <CloudUpload size={18} strokeWidth={1.75} aria-hidden="true" />{sending === r.id ? "กำลังส่ง…" : "ส่งเข้าระบบ"}
+                    </button>
+                  )}
                   {confirmId === r.id ? (
                     <>
                       <button type="button" className="btn" style={{ color: "var(--danger)" }} onClick={() => { setLog({ records: log.records.filter((x) => x.id !== r.id) }); setConfirmId(null); }}>ยืนยันลบรายการนี้</button>

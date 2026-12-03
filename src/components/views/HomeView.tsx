@@ -9,7 +9,7 @@ import { isStale, useApi, useNow } from "@/lib/useApi";
 import { useEnvData } from "@/lib/useEnvData";
 import type { BoundaryData, FarmlandData, ZoneCondition, ZoneForecast } from "@/lib/types";
 import ZoneSheet from "@/components/ZoneSheet";
-import { BURN_LOG_KEY, EMPTY_LOG, type BurnLog } from "@/lib/burnLog";
+import { BURN_LOG_KEY, EMPTY_LOG, sendBurnRecord, type BurnLog, type BurnRecord } from "@/lib/burnLog";
 import { useLocalStore } from "@/lib/useLocalStore";
 import { CRITERIA_ARE_SAMPLE } from "@/lib/criteria";
 import { evaluate, VERDICT_TEXT, type Verdict } from "@/lib/evaluate";
@@ -108,8 +108,9 @@ export default function HomeView() {
               }}
               onComplete={({ doneAt, note, photo, pm }) => {
                 const z = selected;
-                const record = { id: `${z.id}-${Date.now()}`, zoneId: z.id, zoneName: z.name, rai: z.rai, material: z.material, markedAt: marks[z.id], doneAt, note, photo, verdictAtDone: VERDICT_TEXT[evals.get(z.id)?.ev.verdict ?? "unknown"], sample: ZONES_ARE_SAMPLE, pm };
+                const record: BurnRecord = { id: `${z.id}-${Date.now()}`, rid: crypto.randomUUID(), zoneId: z.id, zoneName: z.name, rai: z.rai, material: z.material, markedAt: marks[z.id], doneAt, note, photo, verdictAtDone: VERDICT_TEXT[evals.get(z.id)?.ev.verdict ?? "unknown"], sample: ZONES_ARE_SAMPLE, pm };
                 if (!setLog({ records: [record, ...log.records] })) return "บันทึกไม่ได้ พื้นที่เก็บข้อมูลในเครื่องเต็มหรือถูกปิดไว้ ลองลบรายการเก่าหรือไม่แนบรูป";
+                void sendBurnRecord(record); // best effort; the list shows whether it arrived and offers a retry
                 const next = { ...marks }; delete next[z.id]; setMarks(next);
                 setSelectedId(null);
                 setDoneNotice(z.name);
