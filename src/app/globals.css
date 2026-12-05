@@ -369,3 +369,5 @@ input[type="password"] { font: inherit; color: var(--ink); background: var(--sur
 }
 .adm-pw { display: flex; gap: 8px; }
 .adm-pw input { flex: 1; min-width: 0; }
+.site-foot { padding-top: 4px; padding-bottom: 24px; text-align: center; font-size: 0.85rem; }
+.site-foot a { color: var(--ink-soft); text-decoration: underline; display: inline-block; padding: 12px 8px; }

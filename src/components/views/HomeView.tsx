@@ -140,6 +140,10 @@ export default function HomeView() {
       <section id="dashboard" className="container" aria-label="แดชบอร์ด">
         <DashboardView env={env} />
       </section>
+
+      <footer className="container site-foot">
+        <Link href="/admin">สำหรับผู้ดูแลระบบ</Link>
+      </footer>
     </>
   );
 }
