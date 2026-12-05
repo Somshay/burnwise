@@ -267,7 +267,7 @@ function Detail({ kind, row, onSaved, onExpired }: { kind: Kind; row: Row; onSav
       <div className="adm-actions">
         <div className="adm-choices" role="group" aria-label="สถานะ">
           {CHOICES[kind].map((s) => (
-            <button key={s} type="button" className="chip" aria-pressed={status === s} onClick={() => { setStatus(s); setMsg(null); }}>{LABEL[s]}</button>
+            <button key={s} type="button" className="adm-choice" aria-pressed={status === s} onClick={() => { setStatus(s); setMsg(null); }}>{LABEL[s]}</button>
           ))}
         </div>
         <button type="button" className="btn primary" disabled={busy || !dirty} onClick={save}>{busy ? "กำลังบันทึก…" : "บันทึก"}</button>

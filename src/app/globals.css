@@ -320,3 +320,5 @@ html, body { overflow-x: clip; }
 .adm-actions { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 8px; }
 .adm-choices { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 520px) { .adm-actions > .btn { width: 100%; } .adm-stat strong { font-size: 1.2rem; } }
+.adm-choice { font: inherit; font-weight: 600; min-height: 44px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-strong); color: var(--ink); cursor: pointer; }
+.adm-choice[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
