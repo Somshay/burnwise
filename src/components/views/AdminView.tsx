@@ -1,8 +1,9 @@
 "use client";
-import { Camera, ChevronDown, ExternalLink, Eye, EyeOff, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
+import { Camera, ChevronDown, Download, ExternalLink, Eye, EyeOff, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states/states";
 import { TIMEZONE } from "@/lib/config";
+import { downloadCsv, toCsv } from "@/lib/csv";
 import { formatNumber, formatThaiDateTime } from "@/lib/format";
 
 type Kind = "burn" | "report";
@@ -47,6 +48,26 @@ function shortDate(iso: string | undefined, nowMs: number): string {
   if (!d || Number.isNaN(d.getTime())) return "ไม่ทราบเวลา";
   const sameYear = new Date(nowMs).getFullYear() === d.getFullYear();
   return new Intl.DateTimeFormat("th-TH", { timeZone: TIMEZONE, day: "numeric", month: "short", ...(sameYear ? {} : { year: "2-digit" }), hour: "2-digit", minute: "2-digit" }).format(d);
+}
+
+/** "2026-12-05 21:28" in Bangkok time, plain Gregorian year, so spreadsheets can sort it. */
+function sheetTime(iso: string | null | undefined): string {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: TIMEZONE, dateStyle: "short", timeStyle: "short" }).format(d);
+}
+
+function exportRows(kind: Kind, rows: Row[]) {
+  const stamp = new Intl.DateTimeFormat("sv-SE", { timeZone: TIMEZONE, dateStyle: "short" }).format(new Date()).replace(/-/g, "");
+  if (kind === "burn") {
+    const header = ["รหัส", "ส่งเข้าระบบ", "เผาเสร็จเมื่อ", "บันทึกว่าจะเผา", "แปลง", "ไร่", "วัสดุ", "ละติจูด", "ลองจิจูด", "หมายเหตุจากเกษตรกร", "เงื่อนไขตอนบันทึก (เกณฑ์ตัวอย่าง)", "แปลงเป็นข้อมูลตัวอย่าง", "สถานีใกล้เคียง", "PM2.5 ก่อนเผา", "PM2.5 สูงสุด", "PM2.5 ล่าสุด", "มีรูป", "สถานะ", "โน้ตภายใน", "แก้ล่าสุดโดย", "แก้ล่าสุดเมื่อ"];
+    const body = rows.map((r) => [r.id, sheetTime(r.created_at), sheetTime(r.done_at), sheetTime(r.marked_at), r.zone_name, r.rai, r.material, r.lat, r.lon, r.note, r.verdict_at_done, r.sample ? "ใช่" : "ไม่ใช่", r.pm?.stationName, r.pm?.baseline, r.pm?.peak, r.pm?.last, r.photo_path ? "มี" : "ไม่มี", LABEL[r.status] ?? r.status, r.admin_note, r.reviewed_by, sheetTime(r.reviewed_at)]);
+    downloadCsv(`burnwise-burn-records-${stamp}.csv`, toCsv(header, body));
+  } else {
+    const header = ["รหัส", "ส่งเมื่อ", "ละติจูด", "ลองจิจูด", "ข้อความที่แจ้ง", "มีรูป", "สถานะ", "โน้ตภายใน", "แก้ล่าสุดโดย", "แก้ล่าสุดเมื่อ"];
+    const body = rows.map((r) => [r.id, sheetTime(r.created_at), r.lat, r.lon, r.description, r.photo_path ? "มี" : "ไม่มี", LABEL[r.status] ?? r.status, r.admin_note, r.reviewed_by, sheetTime(r.reviewed_at)]);
+    downloadCsv(`burnwise-fire-reports-${stamp}.csv`, toCsv(header, body));
+  }
 }
 
 const clockTime = () => new Intl.DateTimeFormat("th-TH", { timeZone: TIMEZONE, hour: "2-digit", minute: "2-digit" }).format(new Date());
@@ -206,6 +227,15 @@ function Records({ email, onLogout, onExpired }: { email: string; onLogout: () =
         </select>
       </div>
 
+      {shown.length > 0 && (
+        <div className="adm-exportbar">
+          <span className="muted" role="status">{shown.length} รายการ</span>
+          <button type="button" className="btn adm-small" onClick={() => exportRows(kind, shown)}>
+            <Download size={16} strokeWidth={1.75} aria-hidden="true" />ส่งออก CSV
+          </button>
+        </div>
+      )}
+
       {loading && <LoadingState />}
       {error && (
         <>
@@ -220,6 +250,7 @@ function Records({ email, onLogout, onExpired }: { email: string; onLogout: () =
         </>
       )}
       {truncated && <p className="muted" role="status">แสดงเฉพาะ 500 รายการล่าสุด</p>}
+      {shown.length > 0 && <p className="muted adm-fine" style={{ margin: "0 0 10px" }}>ไฟล์ CSV มีเฉพาะรายการที่กรองอยู่ ไม่รวมรูปถ่าย และมีพิกัดของเกษตรกร เก็บและส่งต่อด้วยความระมัดระวัง</p>}
 
       <ul className="adm-list">
         {shown.map((r) => {
