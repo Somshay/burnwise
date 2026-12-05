@@ -1,5 +1,5 @@
 "use client";
-import { Camera, ChevronDown, ExternalLink, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
+import { Camera, ChevronDown, ExternalLink, Eye, EyeOff, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states/states";
 import { TIMEZONE } from "@/lib/config";
@@ -15,6 +15,7 @@ type Row = {
   pm?: { baseline: number | null; peak: number | null; last: number | null; stationName: string; stationKm: number | null; confirmed: boolean } | null;
   // fire_reports
   description?: string;
+  _rank?: number; // sort position fixed when the list was loaded, so a row does not jump after you save it
 };
 type Auth = { state: "loading" } | { state: "out" } | { state: "in"; email: string } | { state: "denied"; email: string } | { state: "off" };
 
@@ -87,6 +88,7 @@ export default function AdminView() {
 function LoginForm({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(e: React.FormEvent) {
@@ -107,7 +109,10 @@ function LoginForm({ onDone }: { onDone: () => void }) {
       </div>
       <div className="field">
         <label htmlFor="adm-pass">รหัสผ่าน</label>
-        <input id="adm-pass" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <div className="adm-pw">
+          <input id="adm-pass" type={showPw ? "text" : "password"} autoComplete="current-password" autoCapitalize="none" spellCheck={false} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button type="button" className="btn adm-small" onClick={() => setShowPw((v) => !v)} aria-pressed={showPw}>{showPw ? <EyeOff size={16} strokeWidth={1.75} aria-hidden="true" /> : <Eye size={16} strokeWidth={1.75} aria-hidden="true" />}{showPw ? "ซ่อน" : "แสดง"}</button>
+        </div>
       </div>
       {error && <ErrorState title="เข้าสู่ระบบไม่สำเร็จ">{error}</ErrorState>}
       <button type="submit" className="btn primary" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
@@ -135,7 +140,7 @@ function Records({ email, onLogout, onExpired }: { email: string; onLogout: () =
         if (!live) return;
         if (r.status === 401) return onExpired();
         if (r.ok && r.body.rows) {
-          setData((d) => ({ ...d, [k]: r.body.rows }));
+          setData((d) => ({ ...d, [k]: r.body.rows!.map((x) => ({ ...x, _rank: RANK[x.status] ?? 9 })) }));
           setErrors((e) => ({ ...e, [k]: undefined }));
           if (k === "burn") setTruncated(!!r.body.truncated);
           setNow(Date.now());
@@ -164,7 +169,7 @@ function Records({ email, onLogout, onExpired }: { email: string; onLogout: () =
         (statusF === "all" || r.status === statusF) &&
         Date.parse(r.created_at) >= since &&
         (!needle || (kind === "burn" ? r.zone_name : r.description)?.toLowerCase().includes(needle)))
-      .sort((a, b) => (RANK[a.status] ?? 9) - (RANK[b.status] ?? 9) || b.created_at.localeCompare(a.created_at));
+      .sort((a, b) => (a._rank ?? 9) - (b._rank ?? 9) || b.created_at.localeCompare(a.created_at));
   }, [rows, statusF, daysF, q, kind, now]);
   const filtered = statusF !== "all" || q.trim() !== "";
 
