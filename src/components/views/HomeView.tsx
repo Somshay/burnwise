@@ -134,12 +134,12 @@ export default function HomeView() {
             {layers.zones && (ZONES_ARE_SAMPLE || CRITERIA_ARE_SAMPLE) && <p className="fine">ข้อมูลตัวอย่าง ไม่ใช่การอนุญาตให้เผา</p>}
           </div>}
         </div>
-        <a href="#dashboard" className="scroll-cue">เลื่อนลงดูแดชบอร์ด <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" /></a>
+        <a href="#dashboard" className="scroll-cue">เลื่อนลงดูสภาพอากาศ <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" /></a>
       </section>
 
-      <section id="dashboard" className="container" aria-label="แดชบอร์ด">
+      <div id="dashboard" className="container">
         <DashboardView env={env} />
-      </section>
+      </div>
 
       <footer className="container site-foot">
         <Link href="/admin">สำหรับผู้ดูแลระบบ</Link>
