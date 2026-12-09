@@ -18,6 +18,7 @@ import { VERDICT_TEXT, type CheckStatus, type Evaluation, type Verdict } from "@
 import { dayWord, formatClock, formatNumber, when, whenDay } from "@/lib/format";
 import type { SuitableWindow, ZoneForecast } from "@/lib/types";
 import { ZONES_ARE_SAMPLE, type BurnZone } from "@/lib/zones";
+import type { MarkNotify } from "@/lib/burnMarks";
 
 type Props = {
   zone: BurnZone;
@@ -29,6 +30,10 @@ type Props = {
   onRetryForecast?: () => void;
   now: number;
   onToggleMark: () => void;
+  /** true = marking notifies the admins on LINE; undefined = not known yet */
+  lineOn?: boolean;
+  notify?: MarkNotify;
+  onRetryNotify?: () => void;
   /** Returns an error message, or null when saved. */
   onComplete: (d: { doneAt: string; note: string; photo?: string; pm?: PmSummary }) => string | null;
   onClose: () => void;
@@ -60,7 +65,7 @@ function waitText(w: SuitableWindow, now: number): string | null {
   return h < 1 ? "อีกไม่ถึง 1 ชั่วโมง" : h < 24 ? `อีกประมาณ ${h} ชั่วโมง` : null;
 }
 
-export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, forecast, forecastState, onRetryForecast, now, onToggleMark, onComplete, onClose }: Props) {
+export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, forecast, forecastState, onRetryForecast, now, onToggleMark, lineOn, notify, onRetryNotify, onComplete, onClose }: Props) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { titleRef.current?.focus(); }, [zone.id]);
   useEffect(() => {
@@ -144,14 +149,17 @@ export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, foreca
         markedAt ? (
           <>
             <p className="marked-line"><Flame size={20} strokeWidth={1.75} aria-hidden="true" /> บันทึกแล้วว่าจะเผาที่นี่ ({formatClock(markedAt)} น.)</p>
-            <p className="fine local-note">บันทึกไว้ในเครื่องนี้เท่านั้น ไม่ได้แจ้งใคร</p>
+            {notify?.state === "ok" ? <p className="fine local-note">แจ้งทีมผู้ดูแล BurnWise ทาง LINE แล้ว (ไม่ใช่เจ้าหน้าที่)</p>
+              : notify?.state === "sending" ? <p className="fine local-note">กำลังแจ้งทีมผู้ดูแลทาง LINE…</p>
+              : notify?.state === "failed" ? <p className="fine local-note" role="alert">แจ้งทีมผู้ดูแลทาง LINE ไม่สำเร็จ <button type="button" className="link-btn" onClick={onRetryNotify}>ลองอีกครั้ง</button></p>
+              : <p className="fine local-note">บันทึกไว้ในเครื่องนี้ ยังไม่ได้แจ้งใคร</p>}
             <button type="button" className="big-btn primary" onClick={() => { setCompleting(true); setDoneAt(nowLocal()); }}><Check size={22} strokeWidth={2} aria-hidden="true" />เผาเสร็จแล้ว</button>
             <button type="button" className="big-btn" onClick={onToggleMark}>ยกเลิก ไม่เผาแล้ว</button>
           </>
         ) : (
           <>
             <button type="button" className={`big-btn${ev.verdict === "suitable" ? " primary" : ""}`} onClick={onToggleMark}><Flame size={22} strokeWidth={1.75} aria-hidden="true" />ฉันจะเผาบริเวณนี้</button>
-            <p className="fine local-note">บันทึกไว้ในเครื่องนี้เท่านั้น ไม่ได้แจ้งใคร และไม่ใช่การอนุญาตให้เผา</p>
+            <p className="fine local-note">{lineOn ? "จะแจ้งทีมผู้ดูแล BurnWise ทาง LINE (ไม่ใช่เจ้าหน้าที่) และไม่ใช่การอนุญาตให้เผา" : "บันทึกไว้ในเครื่องนี้เท่านั้น ไม่ได้แจ้งใคร และไม่ใช่การอนุญาตให้เผา"}</p>
           </>
         )
       )}

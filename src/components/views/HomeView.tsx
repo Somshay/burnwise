@@ -11,6 +11,7 @@ import { useEnvData } from "@/lib/useEnvData";
 import type { BoundaryData, FarmlandData, ZoneCondition, ZoneForecast } from "@/lib/types";
 import ZoneSheet from "@/components/ZoneSheet";
 import { BURN_LOG_KEY, EMPTY_LOG, sendBurnRecord, type BurnLog, type BurnRecord } from "@/lib/burnLog";
+import { sendMarkEvent, type MarkNotify } from "@/lib/burnMarks";
 import { useLocalStore } from "@/lib/useLocalStore";
 import { CRITERIA_ARE_SAMPLE } from "@/lib/criteria";
 import { evaluate, VERDICT_TEXT, type Verdict } from "@/lib/evaluate";
@@ -34,6 +35,23 @@ export default function HomeView() {
   const now = useNow();
   const [marks, setMarks] = useLocalStore<Record<string, string>>("burnwise-burn-marks", {});
   const [log, setLog] = useLocalStore<BurnLog>(BURN_LOG_KEY, EMPTY_LOG);
+  const [notify, setNotify] = useLocalStore<Record<string, MarkNotify>>("burnwise-mark-line", {});
+  const lineCfg = useApi<{ line: boolean }>("/api/burn-marks");
+  const lineOn = lineCfg.result?.status === "ok" ? Boolean(lineCfg.result.data?.line) : undefined;
+  /** Sends the "will burn" notice; the sheet shows whether it arrived and offers a retry. */
+  const [inflight, setInflight] = useState<string[]>([]); // keys being sent by this page right now
+  const notifyMark = useCallback(async (zoneId: string, n: Omit<MarkNotify, "state">) => {
+    const write = (state: MarkNotify["state"]) => {
+      let cur: Record<string, MarkNotify> = {};
+      try { cur = JSON.parse(localStorage.getItem("burnwise-mark-line") ?? "{}"); } catch { /* start fresh */ }
+      if (cur[zoneId] && cur[zoneId].key !== n.key) return; // the user cancelled or re-marked meanwhile
+      setNotify({ ...cur, [zoneId]: { ...n, state } });
+    };
+    setInflight((k) => [...k, n.key]);
+    write("sending");
+    write((await sendMarkEvent("mark", zoneId, n.at, n.key, n.verdict)) ? "ok" : "failed");
+    setInflight((k) => k.filter((x) => x !== n.key));
+  }, [setNotify]);
   const [doneNotice, setDoneNotice] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selSeq, setSelSeq] = useState(0);
@@ -131,10 +149,25 @@ export default function HomeView() {
               forecastState={forecast.networkError || forecast.result?.status === "error" ? "error" : forecast.result ? "ok" : "loading"}
               onRetryForecast={forecast.refresh}
               now={now}
+              lineOn={lineOn}
+              notify={notify[selected.id]?.state === "sending" && !inflight.includes(notify[selected.id].key) ? { ...notify[selected.id], state: "failed" } : notify[selected.id]}
+              onRetryNotify={() => { const n = notify[selected.id]; if (n) void notifyMark(selected.id, n); }}
               onToggleMark={() => {
+                const id = selected.id;
                 const next = { ...marks };
-                if (next[selected.id]) delete next[selected.id]; else next[selected.id] = new Date().toISOString();
-                setMarks(next);
+                const nextNotify = { ...notify };
+                if (next[id]) {
+                  delete next[id];
+                  // only tell the admins about a cancel if they were told about the mark
+                  if (nextNotify[id]?.state === "ok") void sendMarkEvent("cancel", id, new Date().toISOString(), crypto.randomUUID());
+                  delete nextNotify[id];
+                  setMarks(next); setNotify(nextNotify);
+                } else {
+                  const at = new Date().toISOString();
+                  next[id] = at;
+                  setMarks(next);
+                  if (lineOn) void notifyMark(id, { key: crypto.randomUUID(), at, verdict: VERDICT_TEXT[evals.get(id)?.ev.verdict ?? "unknown"] });
+                }
               }}
               onComplete={({ doneAt, note, photo, pm }) => {
                 const z = selected;
@@ -142,6 +175,7 @@ export default function HomeView() {
                 if (!setLog({ records: [record, ...log.records] })) return "บันทึกไม่ได้ พื้นที่เก็บข้อมูลในเครื่องเต็มหรือถูกปิดไว้ ลองลบรายการเก่าหรือไม่แนบรูป";
                 void sendBurnRecord(record); // best effort; the list shows whether it arrived and offers a retry
                 const next = { ...marks }; delete next[z.id]; setMarks(next);
+                if (notify[z.id]) { const nn = { ...notify }; delete nn[z.id]; setNotify(nn); }
                 setSelectedId(null);
                 setDoneNotice(z.name);
                 locateRef.current?.focus();

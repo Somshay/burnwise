@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { PAI_BBOX } from "@/lib/config";
 import { stationMeta, supabaseConfigured } from "@/lib/sources/stationSupabase";
+import { lineConfigured, lineTime, mapLink, pushLine } from "@/lib/sources/line";
 
 /**
  * Copy of a "burn finished" record -> Supabase (table burn_records + private bucket burn-photos).
@@ -100,6 +101,26 @@ export async function POST(request: Request) {
   if (!ins) return json("error", "เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง", 502);
   if (ins.status === 409) return json("ok", "ระบบได้รับรายการนี้ไว้แล้ว", 200); // duplicate id = already received
   if (!ins.ok) return json("error", "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง", 502);
+
+  // Tell the admins on LINE after the response, so a slow or failed LINE call never fails the record.
+  // Only on first receipt (a duplicate returned above), and the record id doubles as LINE's retry key.
+  if (lineConfigured()) {
+    const p = pm as { peak?: number | null; baseline?: number | null; stationName?: string; test?: boolean } | null;
+    const text = [
+      "✅ บันทึกเผาเสร็จ",
+      `แปลง: ${zoneName}${b.sample !== false ? " (แปลงตัวอย่าง)" : ""}`,
+      `ขนาด ${rai} ไร่ · ${material}`,
+      `เผาเสร็จ: ${lineTime(doneAt)}`,
+      ...(markedAt ? [`กดว่าจะเผา: ${lineTime(markedAt)}`] : []),
+      ...(str(b.verdictAtDone, 80) ? [`ผลตอนบันทึก: ${str(b.verdictAtDone, 80)} (เกณฑ์ตัวอย่าง)`] : []),
+      ...(p && p.peak != null ? [`ฝุ่น PM2.5 สูงสุดช่วงเผา ${p.peak} µg/m³${p.baseline != null ? ` (ก่อนเผา ${p.baseline})` : ""}${p.stationName ? ` · ${p.stationName}` : ""}${p.test ? " · สถานีทดสอบ ไม่ใช่ค่าจริง" : ""}`] : []),
+      ...(note ? [`หมายเหตุ: ${note}`] : []),
+      ...(photoPath ? ["มีรูปแนบ (ดูในหน้าผู้ดูแล)"] : []),
+      ...(lat !== null && lon !== null ? [`แผนที่: ${mapLink(lat, lon)}`] : []),
+      "— BurnWise · ผู้ใช้ไม่ได้ระบุตัวตน",
+    ].join("\n");
+    after(() => pushLine(text, id));
+  }
 
   return json("ok", "ส่งเข้าระบบแล้ว", 200);
 }
