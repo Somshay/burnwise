@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { PAI_BBOX } from "@/lib/config";
-import { supabaseConfigured } from "@/lib/sources/stationSupabase";
+import { stationMeta, supabaseConfigured } from "@/lib/sources/stationSupabase";
 
 /**
  * Copy of a "burn finished" record -> Supabase (table burn_records + private bucket burn-photos).
@@ -61,6 +61,8 @@ export async function POST(request: Request) {
     pm = {
       baseline: numOrNull(p.baseline), peak: numOrNull(p.peak), last: numOrNull(p.last),
       stationName: str(p.stationName, 120) ?? "", stationKm: numOrNull(p.stationKm), confirmed: p.confirmed === true,
+      // the server knows whether the station is a TEST station; never let simulated values pass as real
+      test: p.test === true || stationMeta().test,
     };
   }
 

@@ -13,17 +13,17 @@ type Row = {
   // burn_records
   zone_name?: string; rai?: number; material?: string; marked_at?: string | null; done_at?: string; note?: string;
   verdict_at_done?: string | null; sample?: boolean;
-  pm?: { baseline: number | null; peak: number | null; last: number | null; stationName: string; stationKm: number | null; confirmed: boolean } | null;
+  pm?: { baseline: number | null; peak: number | null; last: number | null; stationName: string; stationKm: number | null; confirmed: boolean; test?: boolean } | null;
   // fire_reports
   description?: string;
   _rank?: number; // sort position fixed when the list was loaded, so a row does not jump after you save it
 };
 type Auth = { state: "loading" } | { state: "out" } | { state: "in"; email: string } | { state: "denied"; email: string } | { state: "off" };
 
-const LABEL: Record<string, string> = { new: "ใหม่", followup: "ต้องติดตาม", checked: "ตรวจแล้ว", spam: "สแปม", closed: "ปิดเรื่อง" };
+const LABEL: Record<string, string> = { new: "ใหม่", followup: "ต้องติดตาม", checked: "ตรวจแล้ว", spam: "ก่อกวน/ไม่จริง", closed: "ปิดเรื่อง" };
 const CHOICES: Record<Kind, string[]> = { burn: ["new", "followup", "checked"], report: ["new", "followup", "checked", "spam"] };
 const RANK: Record<string, number> = { new: 0, followup: 1, checked: 2, closed: 3, spam: 4 };
-const TABS: { kind: Kind; label: string }[] = [{ kind: "burn", label: "บันทึกการเผา" }, { kind: "report", label: "รายงานเหตุไฟ" }];
+const TABS: { kind: Kind; label: string }[] = [{ kind: "burn", label: "บันทึกการเผา" }, { kind: "report", label: "แจ้งเหตุไฟ" }];
 const KINDS: Kind[] = ["burn", "report"];
 
 async function call<T>(url: string, init?: RequestInit): Promise<{ ok: boolean; status: number; body: T & { message?: string } }> {
@@ -60,8 +60,8 @@ function sheetTime(iso: string | null | undefined): string {
 function exportRows(kind: Kind, rows: Row[]) {
   const stamp = new Intl.DateTimeFormat("sv-SE", { timeZone: TIMEZONE, dateStyle: "short" }).format(new Date()).replace(/-/g, "");
   if (kind === "burn") {
-    const header = ["รหัส", "ส่งเข้าระบบ", "เผาเสร็จเมื่อ", "บันทึกว่าจะเผา", "แปลง", "ไร่", "วัสดุ", "ละติจูด", "ลองจิจูด", "หมายเหตุจากเกษตรกร", "เงื่อนไขตอนบันทึก (เกณฑ์ตัวอย่าง)", "แปลงเป็นข้อมูลตัวอย่าง", "สถานีใกล้เคียง", "PM2.5 ก่อนเผา", "PM2.5 สูงสุด", "PM2.5 ล่าสุด", "มีรูป", "สถานะ", "โน้ตภายใน", "แก้ล่าสุดโดย", "แก้ล่าสุดเมื่อ"];
-    const body = rows.map((r) => [r.id, sheetTime(r.created_at), sheetTime(r.done_at), sheetTime(r.marked_at), r.zone_name, r.rai, r.material, r.lat, r.lon, r.note, r.verdict_at_done, r.sample ? "ใช่" : "ไม่ใช่", r.pm?.stationName, r.pm?.baseline, r.pm?.peak, r.pm?.last, r.photo_path ? "มี" : "ไม่มี", LABEL[r.status] ?? r.status, r.admin_note, r.reviewed_by, sheetTime(r.reviewed_at)]);
+    const header = ["รหัส", "ส่งเข้าระบบ", "เผาเสร็จเมื่อ", "บันทึกว่าจะเผา", "แปลง", "ไร่", "วัสดุ", "ละติจูด", "ลองจิจูด", "หมายเหตุจากเกษตรกร", "เงื่อนไขตอนบันทึก (เกณฑ์ตัวอย่าง)", "แปลงเป็นข้อมูลตัวอย่าง", "สถานีใกล้เคียง", "PM2.5 ก่อนเผา", "PM2.5 สูงสุด", "PM2.5 ล่าสุด", "ค่าฝุ่นจากสถานีทดสอบ", "มีรูป", "สถานะ", "โน้ตภายใน", "แก้ล่าสุดโดย", "แก้ล่าสุดเมื่อ"];
+    const body = rows.map((r) => [r.id, sheetTime(r.created_at), sheetTime(r.done_at), sheetTime(r.marked_at), r.zone_name, r.rai, r.material, r.lat, r.lon, r.note, r.verdict_at_done, r.sample ? "ใช่" : "ไม่ใช่", r.pm?.stationName, r.pm?.baseline, r.pm?.peak, r.pm?.last, r.pm ? (r.pm.test ? "ใช่" : "ไม่ใช่") : "", r.photo_path ? "มี" : "ไม่มี", LABEL[r.status] ?? r.status, r.admin_note, r.reviewed_by, sheetTime(r.reviewed_at)]);
     downloadCsv(`burnwise-burn-records-${stamp}.csv`, toCsv(header, body));
   } else {
     const header = ["รหัส", "ส่งเมื่อ", "ละติจูด", "ลองจิจูด", "ข้อความที่แจ้ง", "มีรูป", "สถานะ", "โน้ตภายใน", "แก้ล่าสุดโดย", "แก้ล่าสุดเมื่อ"];
@@ -90,14 +90,14 @@ export default function AdminView() {
     <>
       <div className="page-head adm-head">
         <h1>ผู้ดูแลระบบ</h1>
-        <p className="muted">ผู้ส่งเป็นผู้บอกเอง ยังไม่ยืนยันตัวตน · «ตรวจแล้ว» หมายถึงแอดมินดูรายการแล้ว ไม่ใช่การอนุมัติ</p>
+        <p className="muted">{auth.state === "in" ? "ผู้ส่งเป็นผู้บอกเอง ยังไม่ยืนยันตัวตน · «ตรวจแล้ว» หมายถึงผู้ดูแลเปิดดูแล้ว ไม่ใช่การอนุมัติ" : "สำหรับเจ้าหน้าที่ที่ดูแลข้อมูลการเผาและการแจ้งเหตุ"}</p>
       </div>
       {auth.state === "loading" && <LoadingState label="กำลังตรวจสอบการเข้าสู่ระบบ…" />}
       {auth.state === "off" && <ErrorState title="ระบบยังไม่ได้ตั้งค่า">ยังไม่ได้ตั้งค่าการเชื่อมต่อฐานข้อมูลบนเซิร์ฟเวอร์</ErrorState>}
       {auth.state === "out" && <LoginForm onDone={refreshSession} />}
       {auth.state === "denied" && (
         <>
-          <ErrorState title="บัญชีนี้ไม่มีสิทธิ์แอดมิน">{auth.email} เข้าสู่ระบบได้ แต่ยังไม่อยู่ในรายชื่อแอดมิน ให้ผู้ดูแลฐานข้อมูลเพิ่มอีเมลนี้ในตาราง admins</ErrorState>
+          <ErrorState title="บัญชีนี้ไม่มีสิทธิ์ผู้ดูแล">{auth.email} เข้าสู่ระบบได้ แต่ยังไม่อยู่ในรายชื่อผู้ดูแล ให้ผู้ดูแลฐานข้อมูลเพิ่มอีเมลนี้ในตาราง admins</ErrorState>
           <button type="button" className="btn" style={{ marginTop: 12 }} onClick={logout}><LogOut size={18} strokeWidth={1.75} aria-hidden="true" />ออกจากระบบ</button>
         </>
       )}
@@ -123,7 +123,7 @@ function LoginForm({ onDone }: { onDone: () => void }) {
   }
   return (
     <form onSubmit={submit} className="panel glass adm-login" noValidate>
-      <h2 style={{ margin: 0, display: "flex", gap: 8, alignItems: "center" }}><ShieldCheck size={22} strokeWidth={1.75} aria-hidden="true" />เข้าสู่ระบบแอดมิน</h2>
+      <h2 style={{ margin: 0, display: "flex", gap: 8, alignItems: "center" }}><ShieldCheck size={22} strokeWidth={1.75} aria-hidden="true" />เข้าสู่ระบบผู้ดูแล</h2>
       <div className="field">
         <label htmlFor="adm-email">อีเมล</label>
         <input id="adm-email" type="text" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -136,7 +136,7 @@ function LoginForm({ onDone }: { onDone: () => void }) {
         </div>
       </div>
       {error && <ErrorState title="เข้าสู่ระบบไม่สำเร็จ">{error}</ErrorState>}
-      <button type="submit" className="btn primary" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
+      <button type="submit" className="big-btn primary" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
     </form>
   );
 }
@@ -231,7 +231,7 @@ function Records({ email, onLogout, onExpired }: { email: string; onLogout: () =
         <div className="adm-exportbar">
           <span className="muted" role="status">{shown.length} รายการ</span>
           <button type="button" className="btn adm-small" onClick={() => exportRows(kind, shown)}>
-            <Download size={16} strokeWidth={1.75} aria-hidden="true" />ส่งออก CSV
+            <Download size={16} strokeWidth={1.75} aria-hidden="true" />ดาวน์โหลดตาราง (CSV)
           </button>
         </div>
       )}
@@ -324,7 +324,8 @@ function Detail({ kind, row, now, onSaved, onExpired }: { kind: Kind; row: Row; 
         {kind === "burn" && row.note && <><h3 className="adm-h">หมายเหตุจากเกษตรกร</h3><p className="adm-text">{row.note}</p></>}
         {kind === "burn" && row.pm && (
           <>
-            <h3 className="adm-h">PM2.5 ใกล้สถานี</h3>
+            <h3 className="adm-h">PM2.5 ใกล้สถานี {row.pm.test && <span className="badge sample">ทดสอบ</span>}</h3>
+            {row.pm.test && <p className="test-line">ข้อมูลทดสอบ ไม่ใช่ค่าจริง</p>}
             <p className="adm-text">
               {row.pm.stationName ? `${row.pm.stationName}${row.pm.stationKm !== null ? ` (ห่าง ${formatNumber(row.pm.stationKm, 1)} กม.)` : ""}: ` : ""}ก่อนเผา {row.pm.baseline !== null ? formatNumber(row.pm.baseline, 1) : "ไม่มีข้อมูล"} · สูงสุด {row.pm.peak !== null ? formatNumber(row.pm.peak, 1) : "ไม่มีข้อมูล"} · ล่าสุด {row.pm.last !== null ? formatNumber(row.pm.last, 1) : "ไม่มีข้อมูล"} µg/m³
             </p>

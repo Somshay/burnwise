@@ -2,8 +2,8 @@
 import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import DataKindBadge from "@/components/DataKindBadge";
-import { compassThai, dayWord, formatClock, formatNumber } from "@/lib/format";
-import { TIMEZONE } from "@/lib/config";
+import { compassThai, formatClock, formatNumber, when } from "@/lib/format";
+import { Meta, TestBadge } from "@/components/DataMeta";
 import { STATION_STALE_MIN } from "@/lib/criteria";
 import { STALE_MS } from "@/lib/config";
 import { isStale, useApi, useNow } from "@/lib/useApi";
@@ -12,15 +12,6 @@ import type { ApiResult, DataKind, Station, StationSeries } from "@/lib/types";
 
 type Env = ReturnType<typeof useEnvData>;
 const AUTO_REFRESH_MS = 10 * 60_000;
-
-/** "14:05 น." today, otherwise "4 ธ.ค. 14:15 น." (year only when it is not this year). */
-function when(iso: string | undefined, now: number): string {
-  if (!iso) return "ไม่ทราบเวลา";
-  if (!now || dayWord(iso, now) === "วันนี้") return `${formatClock(iso)} น.`;
-  const sameYear = new Date(iso).getFullYear() === new Date(now).getFullYear();
-  const day = new Intl.DateTimeFormat("th-TH", { timeZone: TIMEZONE, day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) }).format(new Date(iso));
-  return `${day} ${formatClock(iso)} น.`;
-}
 
 const WIDE = "(min-width: 1024px)";
 function useWide(): boolean {
@@ -31,19 +22,7 @@ function useWide(): boolean {
   );
 }
 
-const TestBadge = () => <span className="badge sample">ทดสอบ</span>;
-
 const failed = (a: { networkError?: boolean; result?: ApiResult<unknown> }) => Boolean(a.networkError || a.result?.status === "error");
-
-function Meta({ kind, test, stale, time }: { kind?: DataKind; test?: boolean; stale?: boolean; time?: string }) {
-  return (
-    <p className="dcard-meta">
-      {test ? <TestBadge /> : kind && <DataKindBadge kind={kind} />}
-      {stale && <span className="badge stale">ข้อมูลเก่า</span>}
-      {time && <span className="dcard-time">{time}</span>}
-    </p>
-  );
-}
 
 function Card({ id, title, className = "", badge, children }: { id: string; title: string; className?: string; badge?: ReactNode; children: ReactNode }) {
   return (

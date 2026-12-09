@@ -10,8 +10,9 @@ export default function ThemeToggle() {
   const next = ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length];
   const Icon = pref === "light" ? Sun : pref === "dark" ? Moon : SunMoon;
   return (
-    <button type="button" className="icon-btn" data-tip={`ธีม: ${LABEL[pref]}`} aria-label={`สลับธีม ตอนนี้: ${LABEL[pref]} กดเพื่อเปลี่ยนเป็น ${LABEL[next]}`} onClick={() => setPref(next)}>
+    <button type="button" className="icon-btn labelled" aria-label={`สีจอ ตอนนี้: ${LABEL[pref]} กดเพื่อเปลี่ยนเป็น ${LABEL[next]}`} onClick={() => setPref(next)}>
       <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
+      <span aria-hidden="true">สีจอ</span>
     </button>
   );
 }

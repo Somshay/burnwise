@@ -299,10 +299,9 @@ html, body { overflow-x: clip; }
 .topbar.glass { background: var(--surface-solid); }
 input[type="password"] { font: inherit; color: var(--ink); background: var(--surface-solid); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; width: 100%; min-height: 44px; }
 .adm-head { margin-bottom: 10px; }
-.adm-head:has(+ .adm-login) { text-align: center; margin-bottom: 20px; }
-.adm-head:has(+ .adm-login) p { margin-inline: auto; }
+.adm-head:has(+ .adm-login) { margin-bottom: 16px; }
 .adm-head p { margin: 2px 0 0; font-size: 0.9rem; }
-.adm-login { max-width: 420px; display: grid; gap: 14px; margin: 8px auto 0; }
+.adm-login { max-width: 480px; display: grid; gap: 14px; margin: 8px 0 0; }
 .adm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 @media (min-width: 640px) { .adm-email { flex: 1 1 0; } }
 .adm-email { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; }
@@ -472,3 +471,194 @@ input[type="password"] { font: inherit; color: var(--ink); background: var(--sur
   .dash-details dl { grid-template-columns: max-content 1fr; }
   .dash-details dt { margin-top: 0; }
 }
+
+/* ===== Site-wide calm pass (matches the dashboard) ===== */
+:root { --border-strong: rgba(27, 36, 48, 0.22); }
+:root[data-theme="dark"] { --border-strong: rgba(237, 241, 246, 0.28); }
+h1 { font-size: 1.5rem; }
+.page-head p { font-size: 0.95rem; max-width: 62ch; }
+.page-head .fine { margin-top: -4px; }
+.state > svg { flex: none; margin-top: 2px; }
+.fine-strong { font-size: 0.9rem; color: var(--ink); }
+
+/* header: icons with visible names */
+.icon-btn.labelled { width: auto; min-width: 58px; height: 56px; padding: 4px 6px; grid-template-rows: auto auto; gap: 2px; color: var(--ink); }
+.icon-btn.labelled span:not(.count-badge) { font-size: 0.72rem; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.topbar { gap: 4px; }
+.brand { min-height: 48px; }
+
+/* summaries share the dashboard chevron */
+.more summary, .monitor-more summary { list-style: none; gap: 8px; }
+.more summary::-webkit-details-marker, .monitor-more summary::-webkit-details-marker { display: none; }
+.more summary::before, .monitor-more summary::before { content: "›"; font-size: 1.4rem; line-height: 1; transition: transform 0.15s; }
+.more[open] > summary::before, .monitor-more[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .more summary::before, .monitor-more summary::before { transition: none; } }
+
+/* buttons */
+.big-btn { border: 1px solid var(--border-strong); }
+label.big-btn { cursor: pointer; }
+.call-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.call-btn { min-height: 48px; text-decoration: none; }
+.state.urgent { margin-bottom: 14px; }
+.state.urgent strong { font-size: 1.1rem; }
+.state.urgent p { color: var(--ink); }
+
+/* photo picker */
+.field-label { font-weight: 600; }
+.photo-btn { margin-top: 4px; }
+.sr-only:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
+.photo-picked { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.photo-picked img { width: 96px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
+.photo-picked span { font-weight: 600; }
+
+/* status badges (not data kinds) */
+.badge.sent { color: var(--ink); background: var(--surface-strong); border-color: var(--border-strong); }
+.badge.unsent { color: var(--warn); background: var(--warn-bg); }
+.done-list, .completed-intro { max-width: 760px; }
+
+/* map: chips */
+.hero-chips { flex-wrap: wrap; overflow: visible; right: 68px; }
+.chip, .hero-chips .chip { background: var(--surface-solid); border: 2px solid var(--border); color: var(--ink-soft); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 2px 8px rgba(27, 36, 48, 0.14); min-height: 44px; font-size: 0.92rem; padding: 6px 12px; }
+.chip[aria-pressed="true"] { background: var(--surface-solid); color: var(--ink); border: 2px solid var(--ink); }
+.chip[aria-pressed="true"]::before { content: "✓ "; font-weight: 700; }
+.chip[aria-pressed="false"] { opacity: 1; text-decoration: none; border-style: dashed; }
+.chip:disabled { cursor: not-allowed; color: var(--ink-soft); border-style: dotted; }
+@media (max-width: 420px) {
+  .hero-chips { gap: 6px; left: 8px; right: 64px; }
+  .chip, .hero-chips .chip { font-size: 0.85rem; padding: 5px 10px; }
+}
+
+/* map: overlays are solid like dashboard cards (no map colour bleeding through) */
+.hero-info, .zone-sheet { background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--border); box-shadow: var(--shadow); }
+.hero-info { right: 68px; bottom: 32px; max-height: 40%; }
+.hero-info .dcard-meta { padding-top: 4px; margin: 0 0 4px; }
+.hero-info .notice { color: var(--ink); }
+.hint-line { font-weight: 600; }
+.counts { gap: 4px 14px; margin-bottom: 2px !important; }
+.dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: #fff; font-size: 13px; font-weight: 700; vertical-align: -5px; margin-right: 6px; }
+.map-key { margin-top: 2px; }
+.map-key summary { min-height: 44px; font-size: 0.95rem; }
+.map-key ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; }
+.map-key li { display: flex; align-items: center; gap: 8px; }
+.map-key li > span { flex: none; }
+.key-pin { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: #fff; font-size: 13px; font-weight: 700; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border-strong); }
+.key-pin.marked-demo { box-shadow: 0 0 0 3px var(--ink); }
+.key-cluster { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-solid); color: var(--ink); font-size: 12px; font-weight: 700; box-shadow: 0 0 0 3px #1864ab; }
+.key-station { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #0c447c; }
+.key-hot { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border-strong); }
+.key-farm { width: 22px; height: 14px; border-radius: 3px; background: rgba(245, 158, 11, 0.35); border: 1px solid #b45309; }
+.key-line { width: 22px; height: 0; border-top: 3px dashed var(--ink); opacity: 0.75; }
+@media (min-width: 720px) { .hero-info { right: auto; max-width: 520px; } }
+
+/* map: wind badge (replaces the arrow drawn on the town centre) */
+.wind-badge { position: absolute; z-index: 1001; right: 10px; top: 10px; width: 48px; padding: 6px 2px; border-radius: 14px; display: grid; justify-items: center; gap: 0; background: var(--surface-solid); border: 1px solid var(--border); box-shadow: var(--shadow); color: var(--ink); }
+.wind-badge .wb-val { font-weight: 700; font-size: 0.95rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.wind-badge .wb-unit { font-size: 0.62rem; color: var(--ink-soft); line-height: 1.1; }
+
+/* map: controls in one 48px column, readable in dark */
+.locate-btn { right: 10px; bottom: 140px; background: var(--surface-solid); border: 1px solid var(--border); box-shadow: var(--shadow); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.leaflet-control-zoom { border: 0 !important; border-radius: 14px !important; overflow: hidden; box-shadow: var(--shadow) !important; margin: 0 10px 32px 0 !important; }
+.leaflet-control-zoom a { width: 48px !important; height: 48px !important; line-height: 46px !important; font-size: 22px !important; background: var(--surface-solid) !important; color: var(--ink) !important; border-color: var(--border) !important; }
+.leaflet-control-attribution { position: relative; z-index: 1004 !important; font-size: 11px !important; background: color-mix(in srgb, var(--surface-solid) 88%, transparent) !important; color: var(--ink-soft) !important; }
+.leaflet-control-attribution a { color: var(--info) !important; }
+:root[data-theme="dark"] .leaflet-tile-pane { filter: none; }
+
+/* map: plot pins (48px hit area, 32px visible) */
+.zone-pin { display: grid !important; place-items: center; }
+.zone-pin span { position: relative; width: 32px; height: 32px; font-size: 18px; border-radius: 9px; }
+.zone-pin span.marked { box-shadow: 0 0 0 3px var(--ink), 0 1px 6px rgba(0, 0, 0, 0.4); }
+.zone-pin span.marked::after { content: "เผา"; position: absolute; top: -12px; right: -16px; font-size: 11px; font-weight: 700; line-height: 1.4; padding: 0 5px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
+.zone-pin span.sel { transform: scale(1.22); box-shadow: 0 0 0 4px var(--ink), 0 2px 8px rgba(0, 0, 0, 0.5); }
+
+/* map: clusters are neutral; the ring shows the verdict mix */
+.zc { position: relative; display: grid; place-items: center; border-radius: 50%; border: 0; padding: 5px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); cursor: pointer; }
+.zc-in { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; background: var(--surface-solid); color: var(--ink); font-weight: 700; font-size: 1.15rem; }
+.zc-x { position: absolute; top: -6px; right: -6px; min-width: 26px; height: 24px; padding: 0 5px; border-radius: 12px; background: #b42318; color: #fff; font-size: 0.78rem; font-weight: 700; line-height: 20px; text-align: center; border: 2px solid #fff; }
+
+/* map: station and hotspot pins have their own shapes */
+.station-pin { display: grid !important; place-items: center; }
+.station-pin span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #0c447c; border: 3px solid #0c447c; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
+.station-pin span.test { border-style: dashed; }
+.hot-pin { display: grid !important; place-items: center; }
+.hot-pin span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
+
+/* plot sheet */
+.zone-sheet { bottom: 32px; }
+.zone-sheet-head h2 { font-size: 1.2rem; margin: 0; }
+.zone-sheet-head h2:focus { outline: none; }
+.zone-sheet-head h2:focus-visible { outline: 3px solid var(--accent); }
+.verdict-big { border-width: 1px; }
+.verdict-mark { width: 44px; height: 44px; font-size: 1.6rem; border-radius: 12px; }
+.sheet-meta { padding-top: 0; margin: 0 0 8px; }
+.next-window, .monitor { border-radius: var(--radius); padding: 12px 14px; }
+.next-window .dcard-meta { padding-top: 6px; }
+.next-label, .monitor-head { font-size: 0.9rem; font-weight: 600; color: var(--ink-soft); }
+.next-value.small { font-size: 1.05rem; }
+.local-note { margin: 6px 0 4px; }
+.monitor.warn { border: 1px solid var(--danger); }
+.monitor-text { display: flex; gap: 8px; align-items: flex-start; }
+.monitor-text svg { flex: none; margin-top: 3px; }
+.monitor-cause { margin: 2px 0 0; font-size: 0.9rem; }
+.monitor .dcard-meta { padding-top: 6px; }
+.monitor .test-line { margin: 2px 0; }
+@media (max-width: 540px) { .zone-sheet { max-height: 62%; } }
+@media (min-width: 900px) {
+  .zone-sheet { left: 10px; right: auto; width: 420px; top: 70px; bottom: 32px; max-height: none; }
+}
+/* OSM base map, calmed so our markers stand out (CARTO now needs a key) */
+:root:not([data-theme="dark"]) .leaflet-tile-pane { filter: saturate(0.45) contrast(0.95) brightness(1.03); }
+:root[data-theme="dark"] .leaflet-tile-pane { filter: brightness(0.7) contrast(1.1) saturate(0.4); }
+.w-short { display: none; }
+@media (max-width: 420px) {
+  .w-full { display: none; }
+  .w-short { display: inline; }
+  .hero-info { padding: 8px 12px; }
+  .hero-info .counts { font-size: 0.95rem; }
+}
+.zone-sheet-head .badge { white-space: nowrap; }
+/* round 3: title stays on one line; the badge wraps under it if needed, close stays top-right */
+.zone-sheet-head { flex-wrap: nowrap; }
+.zone-sheet-head h2 { flex: 0 1 auto; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.zone-sheet-head .badge { flex: none; }
+.zone-sheet-head .icon-btn { margin-left: auto; flex: none; }
+@media (min-width: 900px) {
+  .zone-sheet { bottom: auto; max-height: calc(100% - 102px); overflow-y: auto; }
+}
+/* mobile legend: compact, the permission line always visible */
+.hint-line { font-size: 0.95rem; }
+.counts > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.counts .dot { vertical-align: 0; margin-right: 0; }
+@media (max-width: 540px) {
+  .hero-info { max-height: 34%; }
+  .hero-info .hot-line { display: none; }
+}
+@media (max-width: 420px) {
+  .hint-line { font-weight: 400; font-size: 0.9rem; color: var(--ink-soft); }
+  .hero-info .counts { flex-wrap: wrap; gap: 4px 10px; font-size: 0.9rem; }
+  .hero-info .counts > span { gap: 4px; }
+  .hero-info .dcard-meta { row-gap: 2px; }
+  .hero-info .counts .dot { width: 20px; height: 20px; font-size: 12px; }
+}
+/* station pin with a tail: the body sits above its point, so it doesn't cover a cluster's count */
+.station-pin span { position: relative; width: 32px; height: 32px; }
+.station-pin span::after { content: ""; position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); border: 6px solid transparent; border-top: 8px solid #0c447c; border-bottom: 0; }
+/* readable pages on wide screens */
+.narrow-page { max-width: 760px; }
+/* privacy promises and counters are readable, not tiny */
+.narrow-page .fine, .narrow-page .field .hint { font-size: 0.85rem; color: var(--ink-soft); }
+.narrow-page form > .fine, .field .hint + .fine { margin: 4px 0 0; }
+:root[data-theme="dark"] .state.warn { border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+.read-back { margin: 4px 0 0; color: var(--ink-soft); font-size: 0.9rem; }
+.narrow-page .photo-field + .fine, .narrow-page .fine + .fine { margin-top: 4px; }
+.narrow-page .photo-field { margin-bottom: 4px; }
+.monitor-sub { margin: 2px 0 0; font-weight: 400; font-size: 0.95rem; color: var(--ink-soft); }
+/* station pin: longer pointer so the head clears a cluster's number; drawn above clusters */
+.station-pin { align-content: start; }
+.station-pin span::after { left: 69%; bottom: -19px; border-width: 0 5px; border-style: solid; border-color: transparent; border-top: 19px solid #0c447c; }
+/* keep every map layer inside the map's own stacking context, so the sticky header always stays on top */
+.hero-map { isolation: isolate; }
+/* opening the map key on a phone gives the legend room to show it */
+.hero-info:has(.map-key[open]) { max-height: 75%; }
+/* map key: the marked sample shows the same "เผา" tag as the real pin, not a "?" that means "can't check" */
+.key-pin.marked-demo { position: relative; margin-right: 18px; }
+.key-pin.marked-demo::after { content: "เผา"; position: absolute; top: -10px; right: -20px; font-size: 10px; font-weight: 700; line-height: 1.4; padding: 0 4px; border-radius: 5px; background: var(--accent); color: var(--accent-ink); }

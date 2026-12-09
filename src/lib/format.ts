@@ -40,3 +40,18 @@ export function dayWord(iso: string, nowMs: number): string {
   if (diff === 2) return "มะรืนนี้";
   return new Intl.DateTimeFormat("th-TH", { timeZone: TIMEZONE, day: "numeric", month: "short" }).format(d);
 }
+
+/** "14:05 น." today, otherwise "4 ธ.ค. 14:15 น." (year only when it is not this year). `now` 0 = unknown. */
+export function when(iso: string | undefined, now: number): string {
+  if (!iso) return "ไม่ทราบเวลา";
+  if (!now || dayWord(iso, now) === "วันนี้") return `${formatClock(iso)} น.`;
+  const sameYear = new Date(iso).getFullYear() === new Date(now).getFullYear();
+  const day = new Intl.DateTimeFormat("th-TH", { timeZone: TIMEZONE, day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) }).format(new Date(iso));
+  return `${day} ${formatClock(iso)} น.`;
+}
+
+/** Like when(), but says "วันนี้" for today: for lists and read-backs where the day matters. */
+export function whenDay(iso: string | undefined, now: number): string {
+  const s = when(iso, now);
+  return iso && now && dayWord(iso, now) === "วันนี้" ? `วันนี้ ${s}` : s;
+}

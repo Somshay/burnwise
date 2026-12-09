@@ -1,6 +1,9 @@
 "use client";
 import { Check, CircleHelp, Flame, Info, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import DataKindBadge from "./DataKindBadge";
+import { Meta, SampleBadge } from "./DataMeta";
+import PhotoPicker from "./PhotoPicker";
 import BurnMonitor from "./BurnMonitor";
 import { summarize } from "@/lib/monitor";
 import { useApi } from "@/lib/useApi";
@@ -9,8 +12,10 @@ import type { PmSummary } from "@/lib/burnLog";
 import type { StationSeries } from "@/lib/types";
 import { resizeImage } from "@/lib/burnLog";
 import { BURN_HOURS, CRITERIA_ARE_SAMPLE, CRITERIA_NOTE, FORECAST_DAYS } from "@/lib/criteria";
+import { STALE_MS } from "@/lib/config";
+import { isStale } from "@/lib/useApi";
 import { VERDICT_TEXT, type CheckStatus, type Evaluation, type Verdict } from "@/lib/evaluate";
-import { dayWord, formatClock, formatNumber, formatThaiDateTime } from "@/lib/format";
+import { dayWord, formatClock, formatNumber, when, whenDay } from "@/lib/format";
 import type { SuitableWindow, ZoneForecast } from "@/lib/types";
 import { ZONES_ARE_SAMPLE, type BurnZone } from "@/lib/zones";
 
@@ -21,6 +26,7 @@ type Props = {
   markedAt?: string;
   forecast?: ZoneForecast;
   forecastState: "loading" | "ok" | "error";
+  onRetryForecast?: () => void;
   now: number;
   onToggleMark: () => void;
   /** Returns an error message, or null when saved. */
@@ -54,7 +60,14 @@ function waitText(w: SuitableWindow, now: number): string | null {
   return h < 1 ? "อีกไม่ถึง 1 ชั่วโมง" : h < 24 ? `อีกประมาณ ${h} ชั่วโมง` : null;
 }
 
-export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, forecast, forecastState, now, onToggleMark, onComplete, onClose }: Props) {
+export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, forecast, forecastState, onRetryForecast, now, onToggleMark, onComplete, onClose }: Props) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { titleRef.current?.focus(); }, [zone.id]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const series = useApi<StationSeries>(markedAt ? "/api/station-series?hours=24" : null);
   const refreshSeries = series.refresh;
   useEffect(() => {
@@ -66,7 +79,8 @@ export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, foreca
   const summary = useMemo(() => (stationData && markedAt ? summarize(stationData.points, new Date(markedAt).getTime(), now) : null), [stationData, markedAt, now]);
   const km = stationData ? haversineKm(zone, stationData.station) : null;
   const monitorState: "loading" | "ok" | "error" | "off" = !markedAt ? "off" : series.result?.status === "not_configured" ? "off" : series.networkError || series.result?.status === "error" ? "error" : series.result ? "ok" : "loading";
-  const upcoming = (forecast?.windows ?? []).filter((w) => new Date(w.end).getTime() > now);
+  // "ตอนนี้" only when the verdict above is suitable: a started window must not contradict a not-suitable verdict.
+  const upcoming = (forecast?.windows ?? []).filter((w) => new Date(w.end).getTime() > now && (ev.verdict === "suitable" || new Date(w.start).getTime() > now));
   const next = upcoming[0];
   const [completing, setCompleting] = useState(false);
   const [doneAt, setDoneAt] = useState("");
@@ -84,16 +98,20 @@ export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, foreca
   }
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const pm: PmSummary | undefined = stationData && summary ? { baseline: summary.baseline, peak: summary.peak, last: summary.current, stationName: stationData.station.name, stationKm: Math.round((km ?? 0) * 10) / 10, confirmed: stationData.station.locationConfirmed } : undefined;
+    const pm: PmSummary | undefined = stationData && summary ? { baseline: summary.baseline, peak: summary.peak, last: summary.current, stationName: stationData.station.name, stationKm: Math.round((km ?? 0) * 10) / 10, confirmed: stationData.station.locationConfirmed, test: stationData.station.isTest || undefined } : undefined;
     const err = onComplete({ doneAt: new Date(doneAt).toISOString(), note: note.trim(), photo, pm });
     if (err) setError(err);
   }
 
+  const stale = isStale(time, now, STALE_MS.weather);
+  const usesStation = ev.checks.some((k) => k.source === "station");
+  const reason = ev.verdict === "suitable" ? "อยู่ในเกณฑ์ตัวอย่าง (ไม่ใช่การอนุญาตให้เผา)" : ev.reason;
+
   return (
-    <div className="zone-sheet glass" role="dialog" aria-label={`สภาพ ณ ${zone.name}`}>
+    <div className="zone-sheet" role="dialog" aria-labelledby="zone-sheet-title">
       <div className="zone-sheet-head">
-        <strong>{zone.name}</strong>
-        {ZONES_ARE_SAMPLE && <span className="badge sample">ตัวอย่าง</span>}
+        <h2 id="zone-sheet-title" ref={titleRef} tabIndex={-1}>{zone.name}</h2>
+        {ZONES_ARE_SAMPLE && <SampleBadge text={<><span className="w-full">ข้อมูลตัวอย่าง</span><span className="w-short">ตัวอย่าง</span></>} />}
         <button type="button" className="icon-btn" onClick={onClose} aria-label="ปิด" style={{ marginLeft: "auto" }}><X size={24} strokeWidth={1.75} aria-hidden="true" /></button>
       </div>
 
@@ -101,35 +119,40 @@ export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, foreca
         <span className="verdict-mark" aria-hidden="true">{BIG[ev.verdict]}</span>
         <div>
           <div className="verdict-title">{VERDICT_TEXT[ev.verdict]}</div>
-          <div className="verdict-reason">{ev.reason}</div>
+          <div className="verdict-reason">{reason}</div>
           {ev.verdict === "unsuitable" && !markedAt && <div className="verdict-reason"><strong>ทบทวนก่อนตัดสินใจเผา</strong></div>}
         </div>
       </div>
+      {time && <Meta kind={usesStation ? "observed" : "model"} extra={<SampleBadge />} stale={stale} time={`ข้อมูล ${when(time, now)}`} className="sheet-meta" />}
 
-      {markedAt && !completing && <BurnMonitor state={monitorState} data={stationData} summary={summary} km={km} markedAt={markedAt} />}
+      {markedAt && !completing && <BurnMonitor state={monitorState} data={stationData} summary={summary} km={km} markedAt={markedAt} now={now} />}
 
-      <div className="next-window">
-        <div className="next-label">ช่วงที่คาดว่าเหมาะสมถัดไป</div>
+      {!completing && <div className="next-window">
+        <div className="next-label">ช่วงที่น่าจะเหมาะถัดไป</div>
         {forecastState === "loading" && <div className="next-value">กำลังคำนวณ…</div>}
-        {forecastState === "error" && <div className="next-value">ยังคาดการณ์ไม่ได้</div>}
+        {forecastState === "error" && <div className="next-value small">โหลดพยากรณ์ไม่สำเร็จ {onRetryForecast && <button type="button" className="link-btn" onClick={onRetryForecast}>ลองใหม่</button>}</div>}
         {forecastState === "ok" && (next ? (
           <>
             <div className="next-value">{windowText(next, now)}</div>
             {waitText(next, now) && <div className="next-wait">{waitText(next, now)}</div>}
           </>
-        ) : <div className="next-value">ไม่พบใน {FORECAST_DAYS} วันข้างหน้า</div>)}
-        <div className="fine">พยากรณ์ อาจเปลี่ยนแปลง</div>
-      </div>
+        ) : <div className="next-value small">ไม่พบใน {FORECAST_DAYS} วันข้างหน้า</div>)}
+        <Meta kind="model" time="พยากรณ์ อาจเปลี่ยนได้" />
+      </div>}
 
       {!completing && (
         markedAt ? (
           <>
-            <p className="marked-line"><Flame size={20} strokeWidth={1.75} aria-hidden="true" /> คุณบันทึกว่าจะเผาที่นี่</p>
+            <p className="marked-line"><Flame size={20} strokeWidth={1.75} aria-hidden="true" /> บันทึกแล้วว่าจะเผาที่นี่ ({formatClock(markedAt)} น.)</p>
+            <p className="fine local-note">บันทึกไว้ในเครื่องนี้เท่านั้น ไม่ได้แจ้งใคร</p>
             <button type="button" className="big-btn primary" onClick={() => { setCompleting(true); setDoneAt(nowLocal()); }}><Check size={22} strokeWidth={2} aria-hidden="true" />เผาเสร็จแล้ว</button>
             <button type="button" className="big-btn" onClick={onToggleMark}>ยกเลิก ไม่เผาแล้ว</button>
           </>
         ) : (
-          <button type="button" className="big-btn primary" onClick={onToggleMark}><Flame size={22} strokeWidth={1.75} aria-hidden="true" />ฉันจะเผาบริเวณนี้</button>
+          <>
+            <button type="button" className={`big-btn${ev.verdict === "suitable" ? " primary" : ""}`} onClick={onToggleMark}><Flame size={22} strokeWidth={1.75} aria-hidden="true" />ฉันจะเผาบริเวณนี้</button>
+            <p className="fine local-note">บันทึกไว้ในเครื่องนี้เท่านั้น ไม่ได้แจ้งใคร และไม่ใช่การอนุญาตให้เผา</p>
+          </>
         )
       )}
 
@@ -141,40 +164,36 @@ export default function ZoneSheet({ zone, evaluation: ev, time, markedAt, foreca
               <input id="done-at" type="datetime-local" required value={doneAt} onChange={(e) => setDoneAt(e.target.value)} />
               <button type="button" className="btn" onClick={() => setDoneAt(nowLocal())}>ตอนนี้</button>
             </div>
+            {doneAt && !Number.isNaN(new Date(doneAt).getTime()) && <p className="read-back">= {whenDay(new Date(doneAt).toISOString(), now)}</p>}
           </div>
-          <div className="field">
-            <label htmlFor="done-photo">ถ่ายรูป (ไม่บังคับ)</label>
-            <input id="done-photo" type="file" accept="image/*" onChange={(e) => onFile(e.target.files?.[0])} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {photo && <img src={photo} alt="ตัวอย่างรูปที่แนบ" style={{ maxWidth: 160, borderRadius: 10 }} />}
-          </div>
+          <PhotoPicker id="done-photo" photo={photo} busy={busy} onFile={onFile} />
           <div className="field">
             <label htmlFor="done-note">หมายเหตุ (ไม่บังคับ)</label>
             <textarea id="done-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
           </div>
           {error && <p role="alert" className="state error" style={{ margin: 0 }}>{error}</p>}
-          <button type="submit" className="big-btn primary" disabled={busy}>บันทึกเผาเสร็จสิ้น</button>
+          <button type="submit" className="big-btn primary" disabled={busy}>บันทึกว่าเผาเสร็จ</button>
           <button type="button" className="big-btn" onClick={() => { setCompleting(false); setError(""); }}>ยกเลิก</button>
         </form>
       )}
 
       <details className="more">
-        <summary>ดูรายละเอียด</summary>
-        <p className="muted">{formatNumber(zone.rai, 1)} ไร่ · {zone.material}{time ? ` · ข้อมูล ${formatThaiDateTime(time)}` : ""}</p>
+        <summary>ดูค่าที่ใช้ตัดสิน</summary>
+        <p className="muted">{formatNumber(zone.rai, 1)} ไร่ · {zone.material}{time ? ` · ข้อมูล ${when(time, now)}` : ""}</p>
         <ul className="checks">
           {ev.checks.map((k) => (
             <li key={k.id} className={`check-row ${k.status}`}>
               <span className="check-ico">{ICON[k.status]}</span>
-              <span className="check-main"><b>{k.label}</b> {k.value}{k.source && <span className={`src ${k.source}`}>{k.source === "station" ? "วัดจริง" : "แบบจำลอง"}</span>}<small>เกณฑ์: {k.rule}</small></span>
+              <span className="check-main"><b>{k.label}</b> {k.value} {k.source && <DataKindBadge kind={k.source === "station" ? "observed" : "model"} />}<small>เกณฑ์ตัวอย่าง: {k.rule}</small></span>
             </li>
           ))}
         </ul>
         {upcoming.length > 1 && (
-          <p className="muted"><b>ช่วงที่คาดว่าเหมาะสม:</b> {upcoming.slice(0, 3).map((w) => windowText(w, now)).join(" · ")}</p>
+          <p className="muted"><b>ช่วงที่น่าจะเหมาะ:</b> {upcoming.slice(0, 3).map((w) => windowText(w, now)).join(" · ")}</p>
         )}
-        {CRITERIA_ARE_SAMPLE && <p className="muted fine">นับเฉพาะช่วง {BURN_HOURS.fromHour}:00–{BURN_HOURS.toHour}:00 (ตัวอย่าง) </p>}
-        {CRITERIA_ARE_SAMPLE && <p className="muted fine">{CRITERIA_NOTE} ค่าลม ฝุ่น และความกดอากาศมาจากแบบจำลอง ไม่ใช่เครื่องวัดในพื้นที่</p>}
-        <p className="muted fine">{markedAt ? `บันทึกว่าจะเผาเมื่อ ${formatThaiDateTime(markedAt)} · ` : ""}บันทึกในเครื่องคุณเท่านั้น ยังไม่ได้แจ้งหน่วยงานหรือผู้อื่น และไม่ใช่การขออนุญาต</p>
+        {CRITERIA_ARE_SAMPLE && <p className="muted fine">นับเฉพาะช่วง {BURN_HOURS.fromHour}:00–{BURN_HOURS.toHour}:00 (ตัวอย่าง)</p>}
+        {CRITERIA_ARE_SAMPLE && <p className="muted fine">{CRITERIA_NOTE}{usesStation ? " ค่าที่ติดป้าย «ตรวจวัดจริง» มาจากสถานีในพื้นที่ ค่าอื่นมาจากแบบจำลอง" : " ค่าทั้งหมดมาจากแบบจำลอง ไม่ใช่เครื่องวัดในพื้นที่"}</p>}
+        <p className="muted fine">{markedAt ? `บันทึกว่าจะเผาเมื่อ ${when(markedAt, now)} · ` : ""}บันทึกในเครื่องคุณเท่านั้น ยังไม่ได้แจ้งหน่วยงานหรือผู้อื่น และไม่ใช่การขออนุญาต</p>
       </details>
     </div>
   );

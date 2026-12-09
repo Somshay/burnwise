@@ -27,6 +27,7 @@ export type PmSummary = {
   stationName: string;
   stationKm: number;
   confirmed: boolean; // station coordinates confirmed
+  test?: boolean; // TEST station (simulated / bench data), never a real measurement
 };
 
 export type BurnLog = { records: BurnRecord[] };

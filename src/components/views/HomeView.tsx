@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { ChevronDown, LocateFixed } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Meta, SampleBadge } from "@/components/DataMeta";
 import PaiMapLazy from "@/components/map/PaiMapLazy";
 import { GEO_MESSAGE, useGeolocation } from "@/lib/useGeolocation";
-import { formatClock } from "@/lib/format";
+import { compassThai, formatNumber, when } from "@/lib/format";
 import { isStale, useApi, useNow } from "@/lib/useApi";
 import { useEnvData } from "@/lib/useEnvData";
 import type { BoundaryData, FarmlandData, ZoneCondition, ZoneForecast } from "@/lib/types";
@@ -14,10 +15,12 @@ import { useLocalStore } from "@/lib/useLocalStore";
 import { CRITERIA_ARE_SAMPLE } from "@/lib/criteria";
 import { evaluate, VERDICT_TEXT, type Verdict } from "@/lib/evaluate";
 import { STALE_MS } from "@/lib/config";
+import { STATION_STALE_MIN } from "@/lib/criteria";
 import { nearestZone, ZONES, ZONES_ARE_SAMPLE } from "@/lib/zones";
 import DashboardView from "./DashboardView";
 
 const VERDICT_COLOR: Record<Verdict, string> = { suitable: "#1864ab", unsuitable: "#b42318", unknown: "#6b7280" };
+const compassThaiTo = (deg: number) => compassThai(deg + 180);
 const VERDICT_GLYPH: Record<Verdict, string> = { suitable: "✓", unsuitable: "✕", unknown: "?" };
 
 export default function HomeView() {
@@ -33,7 +36,10 @@ export default function HomeView() {
   const [log, setLog] = useLocalStore<BurnLog>(BURN_LOG_KEY, EMPTY_LOG);
   const [doneNotice, setDoneNotice] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [focus, setFocus] = useState<{ lat: number; lon: number; seq: number } | null>(null);
+  const [selSeq, setSelSeq] = useState(0);
+  const locateRef = useRef<HTMLButtonElement>(null);
+  const select = useCallback((id: string | null) => { setSelectedId(id); setSelSeq((n) => n + 1); }, []);
+  const closeSheet = useCallback(() => { setSelectedId(null); locateRef.current?.focus(); }, []);
   const evals = useMemo(() => {
     const byId = new Map((conditions.result?.data ?? []).map((c) => [c.id, c]));
     return new Map(ZONES.map((z) => {
@@ -43,8 +49,8 @@ export default function HomeView() {
   }, [conditions.result, now]);
   const pins = useMemo(() => ZONES.map((z) => {
     const v: Verdict = evals.get(z.id)?.ev.verdict ?? "unknown";
-    return { id: z.id, name: z.name, lat: z.lat, lon: z.lon, color: VERDICT_COLOR[v], glyph: VERDICT_GLYPH[v], marked: Boolean(marks[z.id]) };
-  }), [evals, marks]);
+    return { id: z.id, name: z.name, lat: z.lat, lon: z.lon, color: VERDICT_COLOR[v], glyph: VERDICT_GLYPH[v], marked: Boolean(marks[z.id]), verdict: v, selected: z.id === selectedId };
+  }), [evals, marks, selectedId]);
   const counts = useMemo(() => {
     const c: Record<Verdict, number> = { suitable: 0, unsuitable: 0, unknown: 0 };
     evals.forEach((e) => { c[e.ev.verdict]++; });
@@ -52,17 +58,31 @@ export default function HomeView() {
   }, [evals]);
   const stationPins = useMemo(() => (env.stations.result?.data?.stations ?? []).map((st) => ({
     id: st.id, name: st.name, lat: st.lat, lon: st.lon,
-    label: [st.pm25 !== undefined ? `PM2.5 ${st.pm25.toFixed(1)} µg/m³` : null, st.humidity !== undefined ? `ความชื้น ${Math.round(st.humidity)}%` : null, `ข้อมูล ${formatClock(st.observedAt)} น.`, st.locationConfirmed === false ? "ตำแหน่งสถานียังเป็นค่าชั่วคราว" : null].filter(Boolean).join(" · "),
-  })), [env.stations.result]);
+    test: st.isTest,
+    label: (isStale(st.observedAt, now, STATION_STALE_MIN * 60_000)
+      ? [st.isTest ? "ทดสอบ · ข้อมูลทดสอบ ไม่ใช่ค่าจริง" : null, `ยังไม่ส่งข้อมูลใหม่ · ส่งล่าสุด ${when(st.observedAt, now)}`]
+      : [st.isTest ? "ทดสอบ · ข้อมูลทดสอบ ไม่ใช่ค่าจริง" : "ตรวจวัดจริง", st.pm25 !== undefined ? `PM2.5 ${st.pm25.toFixed(1)} µg/m³` : null, st.humidity !== undefined ? `ความชื้น ${Math.round(st.humidity)}%` : null, `ข้อมูล ${when(st.observedAt, now)}`]
+    ).concat(st.locationConfirmed === false ? ["ตำแหน่งสถานียังเป็นค่าชั่วคราว"] : []).filter(Boolean).join(" · "),
+  })), [env.stations.result, now]);
   const selected = ZONES.find((z) => z.id === selectedId) ?? null;
   const near = geo.pos ? nearestZone(geo.pos) : null;
   const cur = env.weather.result?.data?.current;
   const fl = farmland.result;
   const toggle = (k: keyof typeof layers) => setLayers((l) => ({ ...l, [k]: !l[k] }));
+  const hs = env.hotspots;
+  const hsOff = hs.result?.status === "not_configured" || hs.result?.status === "error" || hs.networkError;
+  const hsList = hs.result?.status === "ok" ? hs.result.data?.hotspots ?? [] : null;
+  const condTimes = (conditions.result?.data ?? []).map((c) => c.time).sort();
+  const condTime = condTimes.at(-1);
+  const condStale = isStale(condTime, now, STALE_MS.weather);
+  const chip = (k: keyof typeof layers, short: string, full: string, disabled = false) => (
+    <button type="button" className="chip" aria-pressed={disabled ? false : layers[k]} aria-label={full} disabled={disabled} onClick={() => toggle(k)}>{short}</button>
+  );
 
   return (
     <>
-      <section id="map" aria-label="แผนที่พื้นที่การเกษตร" className="hero">
+      <section id="map" aria-labelledby="home-title" className="hero">
+        <h1 id="home-title" className="sr-only">BurnWise แผนที่แปลงเผา อำเภอปาย</h1>
         <div className="hero-map">
           <PaiMapLazy
             label="แผนที่พื้นที่การเกษตร อำเภอปาย"
@@ -70,25 +90,34 @@ export default function HomeView() {
             user={geo.pos}
             boundary={boundary.result?.data?.geojson}
             farmland={fl?.data?.geojson}
-            hotspots={env.hotspots.result?.data?.hotspots}
-            wind={cur ? { speed: cur.windSpeed, direction: cur.windDirection } : undefined}
+            hotspots={hsList ?? undefined}
+            showWind={false}
             zones={layers.zones ? pins : undefined}
             stations={stationPins}
             showStations={layers.station}
-            onZoneSelect={setSelectedId}
-            focus={focus}
+            onZoneSelect={select}
+            selected={selected ? { lat: selected.lat, lon: selected.lon, seq: selSeq } : null}
+            fitTo={ZONES}
             showFarmland={layers.farmland}
-            showWind={layers.wind}
             showHotspots={layers.hotspots}
           />
           <div className="hero-chips" role="group" aria-label="ชั้นข้อมูลบนแผนที่">
-            <button type="button" className="chip glass" aria-pressed={layers.zones} onClick={() => toggle("zones")}>แปลงเผา</button>
-            {stationPins.length > 0 && <button type="button" className="chip glass" aria-pressed={layers.station} onClick={() => toggle("station")}>สถานี</button>}
-            <button type="button" className="chip glass" aria-pressed={layers.farmland} onClick={() => toggle("farmland")}>พื้นที่เกษตร</button>
-            <button type="button" className="chip glass" aria-pressed={layers.wind} onClick={() => toggle("wind")}>ลม</button>
-            <button type="button" className="chip glass" aria-pressed={layers.hotspots} onClick={() => toggle("hotspots")}>จุดความร้อน</button>
+            {chip("zones", "แปลงเผา", "แปลงเผา (ตัวอย่าง)")}
+            {stationPins.length > 0 && chip("station", "สถานี", "สถานีวัดในพื้นที่")}
+            {chip("farmland", "เกษตร", "พื้นที่เกษตรจาก OpenStreetMap")}
+            {chip("wind", "ลม", "ลมตอนนี้")}
+            {chip("hotspots", hsOff ? "จุดร้อน (ยังไม่มีข้อมูล)" : "จุดร้อน", hsOff ? "จุดความร้อนจากดาวเทียม ยังไม่มีข้อมูล" : "จุดความร้อนจากดาวเทียม", Boolean(hsOff))}
           </div>
-          <button type="button" className="locate-btn glass" onClick={geo.locate} disabled={geo.status === "asking"} aria-label="ใช้ตำแหน่งปัจจุบันของฉัน (GPS)">
+          {layers.wind && cur && !selected && (
+            <div className="wind-badge" role="img" aria-label={`ลมพัดไปทางทิศ${compassThaiTo(cur.windDirection)} ${formatNumber(cur.windSpeed, 1)} กิโลเมตรต่อชั่วโมง แบบจำลอง`}>
+              <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" style={{ transform: `rotate(${(cur.windDirection + 180) % 360}deg)`, opacity: cur.windSpeed < 2 ? 0.4 : 1 }}>
+                <path d="M12 21V4M6 10l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="wb-val">{formatNumber(cur.windSpeed, 1)}</span>
+              <span className="wb-unit">กม./ชม.</span>
+            </div>
+          )}
+          <button ref={locateRef} type="button" className="locate-btn" onClick={geo.locate} disabled={geo.status === "asking"} aria-label="ใช้ตำแหน่งปัจจุบันของฉัน (GPS)">
             <LocateFixed size={24} strokeWidth={1.75} aria-hidden="true" />
           </button>
           {selected && (
@@ -100,6 +129,7 @@ export default function HomeView() {
               markedAt={marks[selected.id]}
               forecast={forecast.result?.data?.find((f) => f.id === selected.id)}
               forecastState={forecast.networkError || forecast.result?.status === "error" ? "error" : forecast.result ? "ok" : "loading"}
+              onRetryForecast={forecast.refresh}
               now={now}
               onToggleMark={() => {
                 const next = { ...marks };
@@ -114,24 +144,48 @@ export default function HomeView() {
                 const next = { ...marks }; delete next[z.id]; setMarks(next);
                 setSelectedId(null);
                 setDoneNotice(z.name);
+                locateRef.current?.focus();
                 return null;
               }}
-              onClose={() => setSelectedId(null)}
+              onClose={closeSheet}
             />
           )}
-          {!selected && <div className="hero-info glass" role="status" aria-live="polite">
-            {doneNotice && <p><strong>บันทึก {doneNotice} ว่าเผาเสร็จแล้ว</strong> · <Link href="/completed" className="link-btn">ดูรายการ</Link> <button type="button" className="link-btn" onClick={() => setDoneNotice(null)}>ปิด</button></p>}
+          {!selected && <div className="hero-info" role="status" aria-live="polite">
+            {doneNotice && <p className="notice"><strong>บันทึกแล้ว: {doneNotice} เผาเสร็จ</strong> · <Link href="/completed" className="link-btn">ดูสถานะการส่ง</Link> <button type="button" className="link-btn" onClick={() => setDoneNotice(null)}>ปิด</button></p>}
             {near && (
-              <p>แปลงใกล้คุณ: <button type="button" className="link-btn" onClick={() => { setSelectedId(near.zone.id); setFocus({ lat: near.zone.lat, lon: near.zone.lon, seq: Date.now() }); }}>{near.zone.name} ({near.km < 1 ? `${Math.round(near.km * 1000)} ม.` : `${near.km.toFixed(1)} กม.`})</button></p>
+              <p>แปลงใกล้คุณ: <button type="button" className="link-btn" onClick={() => select(near.zone.id)}>{near.zone.name} ({near.km < 1 ? `${Math.round(near.km * 1000)} ม.` : `${near.km.toFixed(1)} กม.`})</button></p>
             )}
             {geo.status !== "ok" && geo.status !== "idle" && <p role="alert">{GEO_MESSAGE[geo.status]}</p>}
+            {layers.zones && !doneNotice && !near && <p className="hint-line"><span className="w-full">แตะแปลงบนแผนที่ เพื่อดูสภาพตรงนั้น</span><span className="w-short">แตะแปลงเพื่อดูสภาพ</span></p>}
             {layers.zones && conditions.result?.status === "ok" && (
-              <p className="counts"><span><span className="dot" style={{ background: VERDICT_COLOR.suitable }} />เหมาะสม {counts.suitable}</span><span><span className="dot" style={{ background: VERDICT_COLOR.unsuitable }} />ไม่เหมาะสม {counts.unsuitable}</span><span><span className="dot" style={{ background: VERDICT_COLOR.unknown }} />ตรวจไม่ได้ {counts.unknown}</span></p>
+              <>
+                <p className="counts" aria-label={`แปลงตัวอย่าง เหมาะสม ${counts.suitable} ไม่เหมาะสม ${counts.unsuitable} ตรวจไม่ได้ ${counts.unknown}`}>
+                  <span aria-hidden="true"><span className="dot" style={{ background: VERDICT_COLOR.suitable }}>✓</span><span className="w-full">เหมาะสม</span><span className="w-short">เหมาะ</span> {counts.suitable}</span>
+                  <span aria-hidden="true"><span className="dot" style={{ background: VERDICT_COLOR.unsuitable }}>✕</span><span className="w-full">ไม่เหมาะสม</span><span className="w-short">ไม่เหมาะ</span> {counts.unsuitable}</span>
+                  <span aria-hidden="true"><span className="dot" style={{ background: VERDICT_COLOR.unknown }}>?</span>ตรวจไม่ได้ {counts.unknown}</span>
+                </p>
+                {(ZONES_ARE_SAMPLE || CRITERIA_ARE_SAMPLE) && <p className="fine-strong perm-line"><span className="w-full">แปลงและเกณฑ์เป็นตัวอย่าง ไม่ใช่การอนุญาตให้เผา</span><span className="w-short">ตัวอย่าง ไม่ใช่การอนุญาตให้เผา</span></p>}
+                <Meta kind="model" extra={<SampleBadge />} stale={condStale} time={condTime ? `สภาพ ${when(condTime, now)}` : undefined} />
+              </>
             )}
-            {layers.zones && conditions.loading && !conditions.result && <p>กำลังตรวจสภาพแต่ละจุด…</p>}
-            {layers.zones && (conditions.networkError || conditions.result?.status === "error") && <p>ตรวจสภาพไม่ได้ <button type="button" className="link-btn" onClick={conditions.refresh}>ลองใหม่</button></p>}
-            {(farmland.networkError || fl?.status === "error") && <p>โหลดพื้นที่เกษตรไม่ได้ <button type="button" className="link-btn" onClick={farmland.refresh}>ลองใหม่</button></p>}
-            {layers.zones && (ZONES_ARE_SAMPLE || CRITERIA_ARE_SAMPLE) && <p className="fine">ข้อมูลตัวอย่าง ไม่ใช่การอนุญาตให้เผา</p>}
+            {layers.zones && conditions.result?.status !== "ok" && (ZONES_ARE_SAMPLE || CRITERIA_ARE_SAMPLE) && <p className="fine-strong">แปลงและเกณฑ์เป็นตัวอย่าง ไม่ใช่การอนุญาตให้เผา</p>}
+            {layers.zones && conditions.loading && !conditions.result && <p>กำลังตรวจสภาพแต่ละแปลง…</p>}
+            {layers.zones && (conditions.networkError || conditions.result?.status === "error") && <p>โหลดไม่สำเร็จ <button type="button" className="link-btn" onClick={conditions.refresh}>ลองใหม่</button></p>}
+            {(farmland.networkError || fl?.status === "error") && <p>โหลดพื้นที่เกษตรไม่สำเร็จ <button type="button" className="link-btn" onClick={farmland.refresh}>ลองใหม่</button></p>}
+            {hsOff && <p className="fine-strong hot-line">ยังไม่มีข้อมูลจุดความร้อนจากดาวเทียม ไม่ได้แปลว่าไม่มีไฟ</p>}
+            {layers.hotspots && hsList && hsList.length > 0 && <p className="fine-strong">จุดความร้อนจากดาวเทียม {hsList.length} จุดใน 24 ชม.</p>}
+            <details className="more map-key">
+              <summary>สัญลักษณ์บนแผนที่</summary>
+              <ul>
+                <li><span className="key-pin sel-demo" style={{ background: VERDICT_COLOR.suitable }}>✓</span>แปลงตัวอย่าง (สีบอกผลตามเกณฑ์ตัวอย่าง)</li>
+                <li><span className="key-cluster">5</span>กลุ่มแปลง (วงสีบอกสัดส่วนผล)</li>
+                <li><span className="key-pin marked-demo" style={{ background: VERDICT_COLOR.suitable }}>✓</span>ป้าย “เผา” = แปลงที่คุณบันทึกว่าจะเผา</li>
+                <li><span className="key-station" />สถานีวัดในพื้นที่ (เส้นประ = ทดสอบ)</li>
+                <li><span className="key-hot" />จุดความร้อนจากดาวเทียม{hsOff ? " (ยังไม่มีข้อมูล ไม่ได้แปลว่าไม่มีไฟ)" : ""}</li>
+                <li><span className="key-farm" />พื้นที่เกษตร (OpenStreetMap ไม่ใช่ทะเบียนแปลง)</li>
+                <li><span className="key-line" />เขตอำเภอปาย</li>
+              </ul>
+            </details>
           </div>}
         </div>
         <a href="#dashboard" className="scroll-cue">เลื่อนลงดูสภาพอากาศ <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" /></a>

@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>คู่มือการใช้งาน BurnWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "IBM Plex Sans Thai", "Thonburi", sans-serif; color: #1c2430; font-size: 13pt; line-height: 1.6; background: #ddd; }
+  .page { width: 210mm; height: 297mm; padding: 14mm 15mm 14mm; margin: 0 auto; background: #fff; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; }
+  @media screen { .page { margin: 8mm auto; box-shadow: 0 2px 12px rgba(0,0,0,.2); } }
+  .run-head { font-size: 9.5pt; color: #5b6573; border-bottom: 1.5px solid #c2410c; padding-bottom: 2mm; margin-bottom: 5mm; display: flex; justify-content: space-between; }
+  .run-foot { position: absolute; bottom: 7mm; left: 15mm; right: 15mm; font-size: 9.5pt; color: #5b6573; display: flex; justify-content: space-between; }
+  h1 { font-size: 20pt; margin: 0 0 3mm; color: #9a3412; line-height: 1.3; }
+  h2 { font-size: 15.5pt; margin: 3mm 0 2mm; line-height: 1.35; }
+  h3 { font-size: 13.5pt; margin: 3mm 0 1mm; }
+  p { margin: 0 0 2.5mm; }
+  ol, ul { margin: 0 0 3mm; padding-left: 7mm; }
+  li { margin-bottom: 1.5mm; }
+  b, strong { font-weight: 700; }
+  .btn { display: inline-block; border: 1.5px solid #1c2430; border-radius: 6px; padding: 0 2mm; font-weight: 700; line-height: 1.45; white-space: nowrap; }
+  .btn.orange { background: #c2410c; border-color: #c2410c; color: #fff; }
+  .row { display: flex; gap: 6mm; align-items: flex-start; }
+  .row > .txt { flex: 1; min-width: 0; }
+  /* screenshot with numbered labels in a gutter beside it, so labels never cover the picture */
+  .fig { flex: none; }
+  .figwrap { position: relative; padding: 0 8.5mm; }
+  .shot { position: relative; width: 62mm; border: 1.5px solid #9aa3ad; border-radius: 5mm; overflow: hidden; }
+  .shot img { display: block; width: 100%; }
+  .shot.sm { width: 56mm; }
+  .shot.xs { width: 50mm; }
+  .cap { font-size: 10pt; color: #5b6573; text-align: center; margin-top: 1.5mm; }
+  .pin { position: absolute; width: 7mm; height: 7mm; margin-top: -3.5mm; border-radius: 50%; background: #c2410c; color: #fff; font-weight: 700; font-size: 11pt; display: grid; place-items: center; line-height: 1; }
+  .pin.l { left: 0.5mm; } .pin.r { right: 0.5mm; }
+  .pin.l::after, .pin.r::after { content: ""; position: absolute; top: 50%; width: 2.5mm; border-top: 1.5px solid #c2410c; }
+  .pin.l::after { left: 7mm; } .pin.r::after { right: 7mm; }
+  .n { display: inline-grid; place-items: center; width: 6mm; height: 6mm; border-radius: 50%; background: #c2410c; color: #fff; font-weight: 700; font-size: 10pt; margin-right: 1.5mm; vertical-align: 0.3mm; line-height: 1; }
+  .legend-list { list-style: none; padding: 0; }
+  .legend-list li { margin-bottom: 2.2mm; }
+  .box { border-radius: 3mm; padding: 3mm 4mm; margin: 2mm 0 3mm; }
+  .box.warn { background: #fdf0e3; border: 1.5px solid #c2410c; }
+  .box.info { background: #e8f0fa; border: 1.5px solid #1d5fa8; }
+  .box.plain { background: #f6f7f9; border: 1.5px solid #c8ced6; }
+  .box p:last-child, .box ul:last-child, .box ol:last-child { margin-bottom: 0; }
+  .box-title { font-weight: 700; margin-bottom: 1mm; }
+  table { border-collapse: collapse; width: 100%; font-size: 12pt; margin: 1mm 0 3mm; }
+  td, th { border: 1px solid #c8ced6; padding: 1.5mm 2.5mm; vertical-align: top; text-align: left; }
+  th { background: #f3f4f6; }
+  .chip { display: inline-block; border: 1.5px solid #1d5fa8; color: #1d5fa8; background: #e8f0fa; border-radius: 99px; padding: 0 2.5mm; font-size: 11pt; font-weight: 700; white-space: nowrap; }
+  .chip.dash { border-style: dashed; border-color: #6b7280; color: #374151; background: #fff; }
+  .chip.amber { border-color: #b45309; color: #92400e; background: #fef3c7; }
+  .sym { display: inline-grid; place-items: center; width: 6.5mm; height: 6.5mm; border-radius: 1.5mm; color: #fff; font-weight: 700; font-size: 11pt; vertical-align: -1.2mm; margin-right: 1mm; }
+  .small { font-size: 11pt; color: #4b5563; }
+  .big { font-size: 15pt; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 12mm; margin-bottom: 4mm; min-height: 9mm; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 9mm; height: 9mm; border-radius: 50%; background: #c2410c; color: #fff; font-weight: 700; font-size: 15pt; display: grid; place-items: center; }
+  .call { display: inline-block; border: 2px solid #b91c1c; color: #b91c1c; border-radius: 3mm; padding: 1mm 3mm; font-weight: 700; font-size: 14pt; margin: 0 2mm 2mm 0; }
+  /* cover */
+  .cover { justify-content: center; align-items: center; text-align: center; background: linear-gradient(160deg, #fff7ed 0%, #ffffff 55%, #eef4fb 100%); }
+  .cover .logo { width: 34mm; height: 34mm; border-radius: 9mm; background: #c2410c; display: grid; place-items: center; margin: 0 auto 8mm; }
+  .cover h1 { font-size: 30pt; color: #1c2430; margin-bottom: 2mm; }
+  .cover .sub { font-size: 17pt; color: #9a3412; font-weight: 600; margin-bottom: 10mm; }
+  .cover .org { font-size: 12.5pt; color: #4b5563; margin-top: 10mm; }
+  .qr { width: 42mm; height: 42mm; display: block; margin: 0 auto 2mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ ปก ============ -->
+<section class="page cover">
+  <div class="logo"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14 0-5.5 3-7 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
+  <div style="font-size:15pt;font-weight:600;color:#4b5563">คู่มือการใช้งาน</div>
+  <h1>BurnWise</h1>
+  <div class="sub">เว็บไซต์ดูสภาพอากาศก่อนเผา<br>สำหรับโทรศัพท์มือถือ อำเภอปาย จังหวัดแม่ฮ่องสอน</div>
+  <img class="qr" src="img/qr.png" alt="QR code เปิด BurnWise">
+  <div style="font-size:12pt">ใช้กล้องโทรศัพท์ส่องที่นี่ เพื่อเปิด BurnWise</div>
+  <div style="font-size:15pt;font-weight:700;margin-top:2mm">burnwise-six.vercel.app</div>
+  <div class="org">จัดทำโดย ทีมนักเรียนโรงเรียนปายวิทยาคาร</div>
+</section>
+
+<!-- ============ เริ่มใช้ใน 1 หน้า ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h1>เริ่มใช้ใน 1 หน้า</h1>
+  <p>BurnWise เป็นเว็บไซต์ที่บอกว่า <b>สภาพอากาศตอนนี้เหมาะจะเผาเศษพืชในไร่นาหรือไม่</b> เช่น ลมแรงไหม อากาศแห้งไหม ฝุ่นเยอะไหม <b>ไม่ต้องโหลดแอป ไม่ต้องสมัคร ไม่ต้องใส่รหัส</b></p>
+  <ol class="steps big">
+    <li><b>เปิดเว็บ:</b> ใช้กล้องโทรศัพท์ส่อง QR code ที่หน้าปก แล้วกดลิงก์ที่ขึ้นมา<br><span class="small">หรือให้ลูกหลานส่งลิงก์ <b>burnwise-six.vercel.app</b> ทาง LINE แล้วกดที่ลิงก์</span></li>
+    <li><b>หาแปลงใกล้นาของคุณ:</b> ยืนอยู่ที่นาแล้วกดปุ่มวงกลม <b>◎</b> ทางขวาของแผนที่ จะมีชื่อ “แปลงใกล้คุณ” พร้อมระยะห่าง ขึ้นมา ให้กดที่ชื่อนั้น</li>
+    <li><b>ดูผล:</b> กล่อง <b style="color:#1d5fa8">สีน้ำเงิน ✓ “เงื่อนไขเหมาะสม”</b> หรือ <b style="color:#b91c1c">สีแดง ✕ “เงื่อนไขไม่เหมาะสม”</b> พร้อมเหตุผล เช่น “ลมนิ่งเกินไป”</li>
+  </ol>
+  <div class="box warn">
+    <div class="box-title big">จำไว้ 4 ข้อ</div>
+    <ol>
+      <li><b>“เหมาะสม” ไม่ได้แปลว่าได้รับอนุญาตให้เผา</b> ถ้าจะเผาจริง ต้องขออนุญาตตามขั้นตอนของทางราชการ (ดูหน้า 3)</li>
+      <li>แปลงบนแผนที่เป็น <b>แปลงตัวอย่าง</b> ยังไม่ใช่นาของคุณจริง ให้ใช้แปลงที่ <b>ใกล้นาของคุณที่สุด</b> เพราะสภาพอากาศของที่ใกล้ๆ กันจะคล้ายกัน</li>
+      <li>เจอไฟลุกลามหรือมีคนเจ็บ <b>โทรก่อนเสมอ</b> การแจ้งในเว็บไม่มีใครมาช่วย</li>
+      <li><b>ช่วงที่ทางการประกาศห้ามเผา ห้ามเผา</b> ไม่ว่าเว็บจะบอกว่าอะไร</li>
+    </ol>
+  </div>
+  <p><span class="call">ดับเพลิง 199</span><span class="call">เจ็บป่วยฉุกเฉิน 1669</span><span class="call">ตำรวจ 191</span></p>
+  <div class="box plain"><p><b>กดผิดไม่เป็นไร</b> เว็บนี้ทำให้โทรศัพท์เสียไม่ได้ ถ้าหลงทาง ให้กดคำว่า <b>BurnWise</b> ที่มุมซ้ายบน เพื่อกลับหน้าแรก</p></div>
+  <p class="small">หน้าถัดไปอธิบายละเอียดทีละส่วน และหน้า 14 มีคำอธิบายคำยาก</p>
+  <div class="run-foot"><span>BurnWise</span><span>2</span></div>
+</section>
+
+<!-- ============ สิ่งที่ต้องรู้ + เปิดใช้งาน ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h1>สิ่งที่ต้องรู้ก่อนใช้</h1>
+  <ul>
+    <li><b>BurnWise ไม่ใช่การขออนุญาตเผา</b> ไม่ว่าเว็บจะบอกว่าอะไร ถ้าจะเผาจริงต้องขออนุญาตตามขั้นตอนของทางราชการ เช่น ผ่านแอป <b>Burn Check</b> ของ GISTDA (ค้นคำว่า burncheck ใน Play Store หรือ App Store) หรือสอบถามที่ อบต./เทศบาล หรือที่ว่าการอำเภอปาย</li>
+    <li><b>ถ้า BurnWise กับทางราชการบอกไม่ตรงกัน ให้ยึดของทางราชการเสมอ</b></li>
+    <li><b>ช่วงที่จังหวัดหรืออำเภอประกาศห้ามเผา ห้ามเผาทุกกรณี</b> แม้เว็บจะบอกว่าเหมาะ</li>
+    <li><b>แปลงและเกณฑ์ที่ใช้ตัดสินเป็น “ตัวอย่าง”</b> ตั้งขึ้นเพื่อทดลองระบบ ยังไม่ใช่ของทางการ</li>
+    <li>ก่อนเผาจริง <b>ดูสภาพจริงในพื้นที่ด้วยตาตัวเองเสมอ</b> โดยเฉพาะทิศทางลมว่าจะพาควันไปทางหมู่บ้านหรือป่าหรือไม่</li>
+  </ul>
+  <h2>ข้อมูลของคุณไปถึงใคร</h2>
+  <p><b>“ผู้ดูแล”</b> ในคู่มือนี้คือ <b>ทีมผู้จัดทำ BurnWise (โรงเรียนปายวิทยาคาร)</b> ไม่ใช่เจ้าหน้าที่ราชการ การส่งข้อมูลเข้าระบบ <b>ไม่นับเป็นการแจ้งหรือรายงานทางราชการ</b></p>
+  <table>
+    <tr><th style="width:30%">เมื่อคุณกด</th><th style="width:30%">ข้อมูลไปที่ไหน</th><th>ใครเห็น</th></tr>
+    <tr><td>ฉันจะเผาบริเวณนี้</td><td>อยู่ในโทรศัพท์เครื่องนี้เท่านั้น</td><td>คุณคนเดียว ไม่ได้แจ้งใคร</td></tr>
+    <tr><td>บันทึกว่าเผาเสร็จ</td><td>ในโทรศัพท์ <b>+</b> ส่งเข้าระบบ</td><td>คุณ และทีมผู้จัดทำ</td></tr>
+    <tr><td>ส่งแจ้งเหตุ (แจ้งไฟ)</td><td>ส่งเข้าระบบ</td><td>ทีมผู้จัดทำ <b>(ไม่ถึงดับเพลิง)</b></td></tr>
+  </table>
+  <p class="small">ไม่เก็บชื่อหรือเบอร์โทรของคุณ รูปที่แนบจะถูกย่อก่อนส่ง และไม่ส่งตำแหน่ง GPS ที่ฝังอยู่ในไฟล์รูป ถ้าต้องการให้ลบข้อมูลที่ส่งไปแล้ว ติดต่อทีมผู้จัดทำ: ..............................................</p>
+
+  <h1 style="margin-top:3mm">1. การเปิดใช้งาน</h1>
+  <p>BurnWise เปิดผ่าน <b>แอปท่องเว็บ</b> ที่มีอยู่แล้วในโทรศัพท์ (เช่น <b>Chrome</b> ไอคอนวงกลมสี่สี หรือ <b>Safari</b> ไอคอนเข็มทิศสีฟ้า) มี 3 วิธี เลือกวิธีที่ง่ายที่สุด:</p>
+  <ol>
+    <li><b>ส่อง QR code</b> ที่หน้าปกด้วยกล้องโทรศัพท์ แล้วกดลิงก์ที่ขึ้นมา</li>
+    <li><b>กดลิงก์ใน LINE</b> ที่ลูกหลานหรือเพื่อนส่งมา</li>
+    <li>เปิด Chrome หรือ Safari แล้วพิมพ์ <b>burnwise-six.vercel.app</b> ในช่องด้านบนสุด</li>
+  </ol>
+  <p><b>ให้กดเปิดได้ทุกครั้งเหมือนแอป:</b> Android กดปุ่ม <b>⋮</b> มุมขวาบน → “เพิ่มลงในหน้าจอหลัก” / iPhone กดปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น) → “เพิ่มไปยังหน้าจอโฮม”</p>
+  <p class="small">ต้องต่ออินเทอร์เน็ตตอนใช้ ใช้อินเทอร์เน็ตเท่ากับเปิดดูเว็บทั่วไป ตอนนี้มีเฉพาะภาษาไทย</p>
+  <div class="run-foot"><span>BurnWise</span><span>3</span></div>
+</section>
+
+<!-- ============ หน้าจอหลัก ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h1>2. หน้าแรก (แผนที่)</h1>
+  <p>เมื่อเปิดเว็บ จะเห็นแผนที่อำเภอปาย ตัวเลขสีส้มข้างรูปชี้ส่วนต่างๆ ดังนี้</p>
+  <div class="row">
+    <div class="fig"><div class="figwrap">
+      <div class="shot"><img src="img/home-mobile.png" alt="หน้าแรก"></div>
+      <span class="pin l" style="top:4.5%">1</span>
+      <span class="pin l" style="top:16.5%">2</span>
+      <span class="pin r" style="top:16%">3</span>
+      <span class="pin r" style="top:35%">4</span>
+      <span class="pin l" style="top:70%">5</span>
+      <span class="pin r" style="top:73%">6</span>
+      <span class="pin l" style="top:95%">7</span>
+    </div></div>
+    <div class="txt">
+      <ul class="legend-list">
+        <li><span class="n">1</span><b>แถบด้านบน</b> มีปุ่ม <b>แจ้งไฟ</b> (ข้อ 6) · <b>เผาเสร็จ</b> ดูรายการที่บันทึกไว้ (ข้อ 5) · <b>สีจอ</b> (ข้อ 8) กดคำว่า <b>BurnWise</b> เพื่อกลับหน้าแรกเมื่อไหร่ก็ได้</li>
+        <li><span class="n">2</span><b>ปุ่มเลือกสิ่งที่แสดงบนแผนที่</b> (ข้อ 2.2)</li>
+        <li><span class="n">3</span><b>ป้ายลม</b> ลูกศรชี้ไปทางที่ลมพัดไป คือทางที่ควันจะลอยไป ตัวเลขคือความเร็วลม</li>
+        <li><span class="n">4</span><b>วงกลมมีตัวเลข</b> คือกลุ่มแปลงที่อยู่ใกล้กัน ตัวเลขคือจำนวนแปลง <b>กดที่วงกลมเพื่อขยายแผนที่เข้าไป</b> จนเห็นแต่ละแปลง (ข้อ 2.1)</li>
+        <li><span class="n">5</span><b>กล่องคำอธิบาย</b> บอกว่ามีแปลงที่เหมาะ/ไม่เหมาะกี่แปลง และข้อมูลเป็นของเวลาเท่าไร</li>
+        <li><span class="n">6</span><b>ปุ่ม ◎ ตำแหน่งของฉัน</b> พาแผนที่ไปที่ที่คุณยืนอยู่ แล้วกล่องคำอธิบายจะขึ้น <b>“แปลงใกล้คุณ: ชื่อแปลง”</b> ให้กดที่ชื่อนั้น<br>ปุ่ม <b>+</b> ขยายแผนที่ให้ใหญ่ขึ้น ปุ่ม <b>−</b> ย่อให้เห็นกว้างขึ้น</li>
+        <li><span class="n">7</span>ปุ่ม <b>“เลื่อนลงดูสภาพอากาศ”</b> กดหรือปัดนิ้วขึ้น เพื่อดูสภาพอากาศใต้แผนที่ (ข้อ 7)</li>
+      </ul>
+      <div class="box info">
+        <p><b>เลื่อนแผนที่:</b> ใช้นิ้วเดียวลากไปมา<br><b>ขยาย/ย่อ:</b> กดปุ่ม + − หรือใช้สองนิ้วถ่างออก/บีบเข้า</p>
+      </div>
+      <p class="small">ครั้งแรกที่กดปุ่ม ◎ โทรศัพท์จะถามว่า “อนุญาตให้ใช้ตำแหน่งไหม” ให้กด <b>อนุญาต</b> (ใช้เพื่อหาแปลงใกล้คุณเท่านั้น)</p>
+    </div>
+  </div>
+  <div class="run-foot"><span>BurnWise</span><span>4</span></div>
+</section>
+
+<!-- ============ สัญลักษณ์ ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h2>2.1 สัญลักษณ์บนแผนที่</h2>
+  <div class="row">
+    <div class="txt">
+      <table>
+        <tr><th style="width:30%">สัญลักษณ์</th><th>ความหมาย</th></tr>
+        <tr><td><span class="sym" style="background:#1d5fa8">✓</span> สี่เหลี่ยมสีน้ำเงิน</td><td>แปลงที่สภาพอากาศ <b>เหมาะ</b> ตามเกณฑ์ตัวอย่าง <b>(เหมาะ ไม่ได้แปลว่าได้รับอนุญาต)</b></td></tr>
+        <tr><td><span class="sym" style="background:#b91c1c">✕</span> สี่เหลี่ยมสีแดง</td><td>แปลงที่สภาพอากาศ <b>ไม่เหมาะ</b></td></tr>
+        <tr><td><span class="sym" style="background:#6b7280">?</span> สี่เหลี่ยมสีเทา</td><td><b>ตรวจไม่ได้</b> ข้อมูลไม่พอ</td></tr>
+        <tr><td>ป้ายส้มคำว่า <b style="color:#c2410c">เผา</b> ที่มุมแปลง</td><td>แปลงที่คุณกดบันทึกไว้ว่าจะเผา (ข้อ 4)</td></tr>
+        <tr><td>หมุดรูปเสาสัญญาณ</td><td>สถานีวัดฝุ่นในพื้นที่ ถ้าขอบเป็นเส้นประ = สถานีทดสอบ ค่ายังไม่ใช่ค่าจริง</td></tr>
+        <tr><td>เส้นประสีดำ</td><td>เขตอำเภอปาย</td></tr>
+        <tr><td>พื้นที่สีส้มอ่อน</td><td>พื้นที่เกษตรจากแผนที่ทั่วไป (ไม่ใช่ทะเบียนแปลง)</td></tr>
+      </table>
+      <div class="row" style="align-items:center;gap:4mm">
+        <img src="img/cluster.png" alt="วงกลมกลุ่มแปลง" style="width:30mm;border:1px solid #c8ced6;border-radius:2mm">
+        <p style="margin:0"><b>วงกลมมีตัวเลข = กลุ่มแปลง</b> ตัวเลขกลางวง <b>23</b> คือมี 23 แปลงในกลุ่ม ป้ายแดงมุมบน <b>✕23</b> อ่านว่า <b>“ไม่เหมาะ 23 แปลง”</b> ขอบวงสีแดงล้วนแปลว่าทุกแปลงไม่เหมาะ ถ้ามีสีน้ำเงินปนแปลว่ามีบางแปลงที่เหมาะ</p>
+      </div>
+      <p style="margin-top:3mm">ถ้าลืมความหมาย กด <b>“สัญลักษณ์บนแผนที่”</b> ในกล่องคำอธิบาย (ดูรูปขวา)</p>
+    </div>
+    <div class="fig"><div class="shot sm"><img src="img/map-key.png" alt="คำอธิบายสัญลักษณ์"></div><div class="cap">กด “สัญลักษณ์บนแผนที่”</div></div>
+  </div>
+
+  <h2>2.2 ปุ่มเลือกสิ่งที่แสดงบนแผนที่</h2>
+  <p>ปุ่มด้านบนแผนที่ใช้ <b>เปิด/ปิด</b> สิ่งที่แสดง กดครั้งหนึ่งปิด กดอีกครั้งเปิด</p>
+  <ul>
+    <li>ปุ่มที่มี <b>✓ และขอบเข้ม</b> = แสดงอยู่ · ปุ่ม <b>ขอบเส้นประ</b> = ปิดอยู่</li>
+    <li><b>แปลงเผา</b> แปลงตัวอย่าง · <b>สถานี</b> สถานีวัดฝุ่น · <b>เกษตร</b> พื้นที่เกษตร · <b>ลม</b> ป้ายลมมุมขวาบน</li>
+    <li><b>จุดร้อน (ยังไม่มีข้อมูล)</b> จุดความร้อนจากดาวเทียม ยังไม่ได้เชื่อมต่อจึงกดไม่ได้ <b>การไม่เห็นจุดร้อนไม่ได้แปลว่าไม่มีไฟ</b></li>
+  </ul>
+  <div class="run-foot"><span>BurnWise</span><span>5</span></div>
+</section>
+
+<!-- ============ ดูสภาพแปลง ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h1>3. ดูสภาพอากาศของแปลง</h1>
+  <h3>3.1 เปิดดูแปลง (เลือกวิธีใดวิธีหนึ่ง)</h3>
+  <ul>
+    <li><b>วิธีง่าย:</b> ยืนอยู่ที่นา กดปุ่ม <b>◎</b> แล้วกดชื่อใน <b>“แปลงใกล้คุณ”</b> ในวงเล็บคือระยะห่าง เช่น (2.3 กม.) <b>ยิ่งไกล ผลยิ่งอาจไม่ตรงกับนาคุณ</b> ถ้าไกลหลายกิโลเมตรหรืออยู่คนละหุบเขา ให้ดูสภาพจริงเองให้มากขึ้น</li>
+    <li><b>เลือกเอง:</b> กดที่ <b>วงกลมตัวเลข</b> แผนที่จะขยายเข้าไป (อาจต้องกด 1–2 ครั้ง) จนเห็นแปลงเป็นสี่เหลี่ยม แล้ว <b>กดที่แปลงที่ใกล้นาของคุณที่สุด</b></li>
+  </ul>
+  <p>จะมี <b>แผ่นข้อมูลของแปลง</b> ขึ้นมาด้านล่าง <b>ปัดนิ้วขึ้นบนแผ่น เพื่อดูส่วนล่าง</b> กด <b>X</b> เพื่อปิด</p>
+  <h3>3.2 อ่านแผ่นข้อมูลแปลง</h3>
+  <div class="row">
+    <div class="fig"><div class="figwrap">
+      <div class="shot sm"><img src="img/zone-btn.png" alt="แผ่นข้อมูลแปลง"></div>
+      <span class="pin l" style="top:44%">1</span>
+      <span class="pin l" style="top:56%">2</span>
+      <span class="pin l" style="top:67%">3</span>
+      <span class="pin l" style="top:80%">4</span>
+      <span class="pin l" style="top:86.5%">5</span>
+    </div></div>
+    <div class="txt">
+      <ul class="legend-list">
+        <li><span class="n">1</span><b>ผลการตรวจ</b> “เงื่อนไขเหมาะสม” (กล่องสีน้ำเงิน ✓) หรือ “เงื่อนไขไม่เหมาะสม” (กล่องสีแดง ✕) บรรทัดถัดไปบอก <b>เหตุผล</b></li>
+        <li><span class="n">2</span><b>ที่มาของข้อมูลและเวลา</b> เช่น <span class="chip">แบบจำลอง</span> <span class="chip dash">เกณฑ์ตัวอย่าง</span> และเวลาของข้อมูล (ความหมายของป้ายดูข้อ 3.3)</li>
+        <li><span class="n">3</span><b>ช่วงที่น่าจะเหมาะถัดไป</b> ช่วงเวลาข้างหน้าที่พยากรณ์บอกว่าอากาศ <b>อาจ</b> เหมาะ <b>ไม่ใช่เวลาที่ได้รับอนุญาต</b> และพยากรณ์อาจเปลี่ยน ควรเปิดดูอีกครั้งก่อนถึงเวลา</li>
+        <li><span class="n">4</span><b>ปุ่ม “ฉันจะเผาบริเวณนี้”</b> บันทึกว่าคุณจะเผาที่นี่ (ข้อ 4) <b>กดแล้วไม่ใช่การขออนุญาต</b> ปุ่มเป็นสีส้มเมื่อเงื่อนไขเหมาะ เป็นสีขาวเมื่อไม่เหมาะ</li>
+        <li><span class="n">5</span>คำเตือนใต้ปุ่ม: บันทึกไว้ในเครื่องนี้เท่านั้น ไม่ได้แจ้งใคร และไม่ใช่การอนุญาตให้เผา</li>
+      </ul>
+      <div class="box plain">
+        <div class="box-title">ทำไม “ลมนิ่ง” ถึงไม่เหมาะ</div>
+        <p>ลมนิ่งไป ควันค้างในหมู่บ้าน ลมแรงไป ไฟลามคุมไม่อยู่ <b>ลมพอดีๆ ดีที่สุด</b></p>
+      </div>
+      <p style="margin:0"><b>ถ้า “ไม่เหมาะ”:</b> ยังไม่ควรเผา ดูช่วงที่น่าจะเหมาะถัดไป แล้วเปิดดูใหม่ใกล้เวลานั้น</p>
+    </div>
+  </div>
+  <div class="run-foot"><span>BurnWise</span><span>6</span></div>
+</section>
+
+<!-- ============ ป้าย + ค่าที่ใช้ตัดสิน ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h2>3.3 ป้ายบอกที่มาของข้อมูล</h2>
+  <p>ทุกค่าในเว็บมีป้ายเล็กๆ บอกว่าข้อมูลมาจากไหน และมีเวลากำกับ</p>
+  <table>
+    <tr><th style="width:34%">ป้าย</th><th>ความหมาย</th></tr>
+    <tr><td><span class="chip">แบบจำลอง</span></td><td>ค่าประมาณที่คอมพิวเตอร์คำนวณจากการพยากรณ์อากาศ <b>ไม่ได้วัดจริงในพื้นที่</b> อาจต่างจากของจริงได้</td></tr>
+    <tr><td><span class="chip">ตรวจวัดจริง</span></td><td>ค่าที่วัดได้จากสถานีในพื้นที่ (ตอนนี้สถานียังทดสอบอยู่ จึงยังไม่มีค่านี้)</td></tr>
+    <tr><td><span class="chip dash">ทดสอบ</span></td><td>ค่าจากสถานีที่ยังทดสอบอยู่ <b>ยังไม่ใช่ค่าจริง อย่าใช้ตัดสินใจ</b></td></tr>
+    <tr><td><span class="chip dash">ตัวอย่าง</span> <span class="chip dash">ข้อมูลตัวอย่าง</span> <span class="chip dash">เกณฑ์ตัวอย่าง</span></td><td>แปลงหรือเกณฑ์ที่ตั้งขึ้นเป็นตัวอย่าง ยังไม่ใช่ของทางการ</td></tr>
+    <tr><td><span class="chip amber">ข้อมูลเก่า</span></td><td>ข้อมูลไม่ได้อัปเดตตามเวลาปกติ <b>อย่าใช้ตัดสินใจ</b> กด “โหลดใหม่” หรือรอสักพักแล้วเปิดใหม่</td></tr>
+  </table>
+
+  <h2>3.4 ดูว่าเว็บตัดสินจากค่าอะไร</h2>
+  <div class="row">
+    <div class="txt">
+      <p>ปัดนิ้วขึ้นบนแผ่นข้อมูลแปลง จนถึงล่างสุด แล้วกด <b>“ดูค่าที่ใช้ตัดสิน”</b> จะเห็นค่าที่ใช้ตรวจทีละข้อ <span class="sym" style="background:#e8f0fa;color:#1d5fa8">✓</span> = ผ่าน <span class="sym" style="background:#fde2e2;color:#b91c1c">✕</span> = ไม่ผ่าน</p>
+      <table>
+        <tr><th>ค่า</th><th>เกณฑ์ตัวอย่าง</th></tr>
+        <tr><td>ความเร็วลม</td><td>3–15 กม./ชม.<br><span class="small">ลมนิ่งไป ควันค้าง / ลมแรงไป ไฟลามง่าย</span></td></tr>
+        <tr><td>ความชื้นในอากาศ</td><td>ตั้งแต่ 40% ขึ้นไป<br><span class="small">อากาศแห้ง ไฟลามง่าย</span></td></tr>
+        <tr><td>ฝุ่น PM2.5</td><td>ไม่เกิน 37.5<br><span class="small">ฝุ่นสูงอยู่แล้ว ไม่ควรเพิ่ม</span></td></tr>
+        <tr><td>ความกดอากาศ</td><td>ไม่เกิน 1016<br><span class="small">อากาศนิ่ง ควันระบายยาก</span></td></tr>
+      </table>
+      <p class="small">ถ้ามีข้อไหนไม่ผ่าน <b>แค่ข้อเดียว</b> ผลก็เป็น “ไม่เหมาะสม” · ทิศทางลมแสดงไว้ให้ดู แต่ยังไม่ได้ใช้ตัดสิน <b>จึงต้องดูเองเสมอว่าควันจะไปทางหมู่บ้านหรือไม่</b></p>
+    </div>
+    <div class="fig"><div class="shot sm"><img src="img/zone-details.png" alt="ค่าที่ใช้ตัดสิน"></div><div class="cap">กด “ดูค่าที่ใช้ตัดสิน”</div></div>
+  </div>
+  <div class="run-foot"><span>BurnWise</span><span>7</span></div>
+</section>
+
+<!-- ============ บันทึกว่าจะเผา ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h1>4. บันทึกการเผา</h1>
+  <div class="box info">
+    <div class="box-title">ปุ่มที่ชื่อคล้ายกัน ใช้ต่างกัน</div>
+    <ul>
+      <li><b>“ฉันจะเผาบริเวณนี้”</b> และ <b>“เผาเสร็จแล้ว”</b> อยู่ในแผ่นข้อมูลแปลง ใช้ <b>บันทึก</b></li>
+      <li><b>“เผาเสร็จ”</b> ที่แถบด้านบนสุด ใช้ <b>ดูรายการ</b> ที่บันทึกไว้แล้ว (ข้อ 5)</li>
+    </ul>
+  </div>
+  <h3>4.1 บันทึกว่าจะเผา</h3>
+  <ol>
+    <li>เปิดแผ่นข้อมูลแปลงที่จะเผา (ข้อ 3.1)</li>
+    <li>กดปุ่ม <span class="btn">ฉันจะเผาบริเวณนี้</span></li>
+    <li>แปลงนั้นจะมีป้าย <b style="color:#c2410c">เผา</b> ที่มุม และในแผ่นข้อมูลขึ้นว่า “บันทึกแล้วว่าจะเผาที่นี่” พร้อมเวลา</li>
+  </ol>
+  <p>การบันทึกนี้ <b>อยู่ในโทรศัพท์เครื่องนี้เท่านั้น ไม่ได้แจ้งใคร</b> ใช้เพื่อช่วยจำ และเพื่อเปิดกล่องติดตามค่าฝุ่นระหว่างเผา</p>
+  <div class="row" style="margin-top:2mm">
+    <div class="fig"><div class="shot xs"><img src="img/zone-marked-mobile.png" alt="ค่าฝุ่นระหว่างเผา"></div><div class="cap">กล่อง “ค่าฝุ่นใกล้แปลง ระหว่างเผา”</div></div>
+    <div class="txt">
+      <h3 style="margin-top:0">4.2 ดูค่าฝุ่นระหว่างเผา</h3>
+      <p>หลังบันทึกว่าจะเผา จะมีกล่อง <b>“ค่าฝุ่นใกล้แปลง ระหว่างเผา”</b> เทียบค่าฝุ่นจากสถานีที่ใกล้แปลง กับค่าก่อนเริ่มเผา</p>
+      <ul>
+        <li><b>ถ้าขึ้นคำเตือน ⚠ ฝุ่นสูงขึ้น:</b> ดูแลไฟให้อยู่ในการควบคุม ระวังควันเข้าบ้านคน ถ้าไฟลุกลาม <b>โทร 199</b> (ฝุ่นอาจมาจากที่อื่นได้ด้วย)</li>
+        <li><b>“ข้อมูลทดสอบ ไม่ใช่ค่าจริง”</b> สถานียังทดสอบอยู่ <b>อย่าใช้ค่านี้ตัดสินใจ</b></li>
+        <li><b>“ไม่มีค่าฝุ่นจากสถานีใน 24 ชั่วโมงที่ผ่านมา”</b> สถานีไม่ได้ส่งข้อมูลมา จึงบอกไม่ได้ว่าฝุ่นเปลี่ยนไปอย่างไร</li>
+        <li>กด <b>“ดูกราฟและรายละเอียด”</b> เพื่อดูกราฟค่าฝุ่น</li>
+      </ul>
+      <h3>4.3 เปลี่ยนใจ ไม่เผาแล้ว</h3>
+      <p>กดปุ่ม <span class="btn">ยกเลิก ไม่เผาแล้ว</span> ป้าย “เผา” ที่แปลงจะหายไป</p>
+    </div>
+  </div>
+  <div class="run-foot"><span>BurnWise</span><span>8</span></div>
+</section>
+
+<!-- ============ เผาเสร็จ ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h2>4.4 บันทึกว่าเผาเสร็จ</h2>
+  <div class="row">
+    <div class="fig"><div class="shot xs"><img src="img/zone-marked-mobile-scrolled.png" alt="ปุ่มเผาเสร็จแล้ว"></div><div class="cap">ขั้นที่ 2: ปุ่ม “เผาเสร็จแล้ว”</div></div>
+    <div class="fig"><div class="shot xs"><img src="img/done-form-top.png" alt="แบบฟอร์มเผาเสร็จ"></div><div class="cap">ขั้นที่ 3: แบบฟอร์ม</div></div>
+    <div class="txt">
+      <ol>
+        <li>เปิดแผ่นข้อมูลของแปลงที่มีป้าย <b style="color:#c2410c">เผา</b> แล้วปัดนิ้วขึ้นบนแผ่น เพื่อดูส่วนล่าง</li>
+        <li>กดปุ่มสีส้ม <span class="btn orange">✓ เผาเสร็จแล้ว</span></li>
+        <li>กรอกแบบฟอร์ม:
+          <ul>
+            <li><b>เผาเสร็จเมื่อ</b> กด <span class="btn">ตอนนี้</span> ถ้าเพิ่งเผาเสร็จ บรรทัดใต้ปุ่มจะบอกวันเวลาแบบไทยให้ตรวจ เช่น “= วันนี้ 08:59 น.”</li>
+            <li><b>รูปถ่าย</b> (ไม่ต้องใส่ก็ได้) กด <span class="btn">ถ่ายรูป / เลือกรูป</span> ถ้าเลือกผิด กด “เอารูปออก”</li>
+            <li><b>หมายเหตุ</b> (ไม่ต้องใส่ก็ได้) เช่น “ดับไฟเรียบร้อย”</li>
+          </ul>
+        </li>
+        <li>กดปุ่ม <span class="btn orange">บันทึกว่าเผาเสร็จ</span></li>
+      </ol>
+      <p class="small">ขนาดแปลง (ไร่) และชนิดเศษพืช เว็บใส่ให้เองจาก <b>แปลงตัวอย่าง ไม่ใช่ของนาคุณ</b> แก้ไม่ได้ ถ้านาจริงไม่ตรง ให้พิมพ์ในหมายเหตุ เช่น “นาจริง 15 ไร่ ซังข้าวโพด”</p>
+    </div>
+  </div>
+  <div class="box info" style="margin-top:3mm">
+    <p>รายการจะเก็บไว้ในโทรศัพท์ และ <b>ส่งข้อมูลชุดเดียวกันเข้าระบบ ให้ทีมผู้จัดทำ BurnWise</b> สิ่งที่ส่ง: ชื่อและตำแหน่งแปลง ขนาด ชนิดเศษพืช เวลาที่บันทึก หมายเหตุ รูป ผลการตรวจตอนนั้น และค่าฝุ่นช่วงเผา (ไม่ส่งชื่อหรือเบอร์โทร) <b>ไม่ใช่การรายงานทางราชการ</b> ดูสถานะการส่งได้ที่ปุ่ม <b>เผาเสร็จ</b> ด้านบน (ข้อ 5)</p>
+  </div>
+  <div class="run-foot"><span>BurnWise</span><span>9</span></div>
+</section>
+
+<!-- ============ รายการเผาเสร็จ ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h1>5. รายการเผาเสร็จ</h1>
+  <p>กดปุ่ม <b>เผาเสร็จ</b> ที่แถบด้านบน จะเห็นทุกรายการที่คุณบันทึกว่าเผาเสร็จ ตัวเลขสีส้มบนปุ่มคือจำนวนรายการ</p>
+  <div class="row">
+    <div class="fig"><div class="shot xs"><img src="img/completed-mobile.png" alt="ส่งเข้าระบบแล้ว"></div><div class="cap">ส่งเข้าระบบแล้ว</div></div>
+    <div class="fig"><div class="shot xs"><img src="img/completed-unsent.png" alt="ยังไม่ได้ส่ง"></div><div class="cap">ยังไม่ได้ส่ง</div></div>
+    <div class="txt">
+      <p>แต่ละรายการมีป้ายบอกสถานะ:</p>
+      <ul>
+        <li><b>✓ ส่งเข้าระบบแล้ว</b> ข้อมูลไปถึงที่เก็บข้อมูลของทีมผู้จัดทำแล้ว <span class="small">(ไม่ได้แปลว่ามีคนอ่านหรือรับรองแล้ว)</span></li>
+        <li><b style="color:#92400e">ยังไม่ได้ส่ง (อยู่ในเครื่องนี้เท่านั้น)</b> มักเกิดตอนไม่มีอินเทอร์เน็ต ให้กด <span class="btn">ส่งอีกครั้ง</span> เมื่อมีสัญญาณ</li>
+      </ul>
+      <p><b>ลบรายการ:</b> กด <span class="btn">ลบ</span> แล้วกด <span class="btn">ลบจากเครื่องนี้</span> เพื่อยืนยัน (กด “ไม่ลบ” ถ้าเปลี่ยนใจ) จะลบเฉพาะในโทรศัพท์ ข้อมูลที่ส่งเข้าระบบแล้วจะยังอยู่</p>
+      <div class="box plain"><p class="small">รายการเก็บอยู่ในแอปท่องเว็บของโทรศัพท์เครื่องนี้ ถ้าเปลี่ยนโทรศัพท์ หรือล้างข้อมูลของ Chrome/Safari รายการในเครื่องจะหายไป (ข้อมูลที่ส่งแล้วยังอยู่ในระบบ)</p></div>
+    </div>
+  </div>
+  <div class="run-foot"><span>BurnWise</span><span>10</span></div>
+</section>
+
+<!-- ============ แจ้งเหตุไฟ ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h1>6. แจ้งเหตุไฟ</h1>
+  <div class="box warn">
+    <div class="box-title big">เจอไฟลุกลาม หรือมีคนเจ็บ</div>
+    <ol>
+      <li><b>ออกห่างจากไฟให้ปลอดภัยก่อน</b> อย่าเข้าไปดับเองถ้าไม่ปลอดภัย</li>
+      <li><b>โทรทันที:</b> <span class="call">ดับเพลิง 199</span><span class="call">เจ็บป่วยฉุกเฉิน 1669</span><span class="call">ตำรวจ 191</span><br>ในหน้าแจ้งไฟมีปุ่มกดโทร 199 และ 191 ให้ (1669 ต้องกดเบอร์เอง)<br>หน่วยดับไฟป่า / ผู้ใหญ่บ้านในพื้นที่: ..................................</li>
+    </ol>
+    <p><b>การแจ้งในเว็บ ไม่ได้ส่งถึงดับเพลิงหรือเจ้าหน้าที่ จะไม่มีใครมาที่เกิดเหตุ</b> ข้อมูลเก็บไว้ให้ทีมผู้จัดทำเปิดดูภายหลัง ไม่มีคนเฝ้าตลอดเวลา และไม่มีการตอบกลับ</p>
+  </div>
+  <p>ใช้แจ้งในเว็บเพื่อ <b>บันทึก</b> ว่าพบไฟหรือควันที่ไหนในอำเภอปาย กดปุ่ม <b>แจ้งไฟ</b> ที่แถบด้านบน</p>
+  <div class="row">
+    <div class="fig"><div class="shot xs"><img src="img/report-mobile.png" alt="หน้าแจ้งเหตุไฟ"></div><div class="cap">ส่วนบนของหน้า</div></div>
+    <div class="fig"><div class="shot xs"><img src="img/report-form.png" alt="แบบฟอร์มแจ้งเหตุ"></div><div class="cap">ส่วนล่างของหน้า</div></div>
+    <div class="txt">
+      <ol>
+        <li><b>ตำแหน่ง:</b> ถ้าอยู่ในที่ปลอดภัยและมองเห็นไฟ กด <span class="btn">ใช้ตำแหน่งของฉัน</span> <b>อย่าเข้าใกล้ไฟเพื่อเอาตำแหน่ง</b><br><span class="small">ถ้าหาตำแหน่งไม่ได้และใส่ตัวเลขพิกัดไม่เป็น ให้โทร 199 แจ้งแทน (ในเว็บต้องมีตำแหน่งจึงส่งได้)</span></li>
+        <li><b>เห็นอะไร:</b> พิมพ์สั้นๆ เช่น “ไฟลามในแปลงข้าวโพดข้างถนน ใกล้ศาลาหมู่บ้าน”</li>
+        <li><b>รูปถ่าย</b> (ไม่ต้องใส่ก็ได้)</li>
+        <li>กด <span class="btn orange">ส่งแจ้งเหตุ</span></li>
+      </ol>
+      <p>ส่งสำเร็จจะขึ้นว่า <b>“ส่งแจ้งเหตุแล้ว”</b> แปลว่า <b>บันทึกเข้าระบบแล้ว ไม่ได้แปลว่ามีคนกำลังมา</b></p>
+      <p class="small">ข้อมูลที่ส่ง: ตำแหน่ง ข้อความ และรูป ไม่เก็บชื่อหรือเบอร์โทร</p>
+    </div>
+  </div>
+  <div class="run-foot"><span>BurnWise</span><span>11</span></div>
+</section>
+
+<!-- ============ สภาพอากาศ ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h1>7. ดูสภาพอากาศตอนนี้</h1>
+  <p>ที่หน้าแรก <b>ปัดนิ้วขึ้น เพื่อดูใต้แผนที่</b> (หรือกดปุ่ม “เลื่อนลงดูสภาพอากาศ”) จะเจอหัวข้อ <b>“สภาพอากาศตอนนี้”</b> ของอำเภอปาย ข้อมูลโหลดใหม่เองทุก 10 นาที หรือกด <span class="btn">โหลดใหม่</span></p>
+  <div class="row">
+    <div class="fig"><div class="shot xs"><img src="img/dash-mobile.png" alt="ลมและฝุ่น"></div><div class="cap">ลม และฝุ่น PM2.5</div></div>
+    <div class="fig"><div class="shot xs"><img src="img/dash-mobile-2.png" alt="ความชื้น อุณหภูมิ สถานี"></div><div class="cap">ความชื้น อุณหภูมิ สถานี</div></div>
+    <div class="txt">
+      <ul>
+        <li><b>ลม:</b> ความเร็วลม และลูกศรบอกทางที่ควันจะลอยไป ด้านล่างมีพยากรณ์ลม 12 ชั่วโมงข้างหน้า</li>
+        <li><b>ฝุ่น PM2.5:</b> ตัวเลขยิ่งมาก ฝุ่นยิ่งเยอะ แถบสีด้านล่าง ยิ่งไปทางขวา (สีแดง) ยิ่งไม่ดีต่อสุขภาพ</li>
+        <li><b>ความชื้นในอากาศ</b> (ยิ่งต่ำ อากาศยิ่งแห้ง ไฟยิ่งลามง่าย) และ <b>อุณหภูมิ</b></li>
+        <li><b>จุดความร้อนจากดาวเทียม:</b> ตอนนี้ยังไม่ได้เชื่อมต่อ</li>
+        <li><b>สถานีวัดในพื้นที่:</b> ค่าจากสถานีวัดฝุ่นในอำเภอปาย ถ้ามีป้าย <span class="chip dash">ทดสอบ</span> ค่ายังไม่ใช่ค่าจริง</li>
+        <li>กด <b>“ดูรายละเอียดเพิ่มเติม”</b> เพื่อดูความกดอากาศและแหล่งที่มาของข้อมูล</li>
+      </ul>
+      <p class="small">ข้อมูลส่วนนี้ช่วยประกอบการตัดสินใจเท่านั้น ไม่ใช่การอนุญาตให้เผา</p>
+    </div>
+  </div>
+  <div class="run-foot"><span>BurnWise</span><span>12</span></div>
+</section>
+
+<!-- ============ สีจอ + ปัญหา ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h1>8. เปลี่ยนสีจอ</h1>
+  <p>กดปุ่ม <b>สีจอ</b> ที่แถบด้านบน กดแต่ละครั้งจะเปลี่ยนเป็น <b>สว่าง → มืด → ตามโทรศัพท์</b> ใช้แบบมืดตอนกลางคืนจะสบายตา</p>
+
+  <h1 style="margin-top:5mm">9. ปัญหาที่พบบ่อย</h1>
+  <table>
+    <tr><th style="width:38%">ปัญหา</th><th>วิธีแก้</th></tr>
+    <tr><td>กดปุ่ม ◎ แล้วหาตำแหน่งไม่ได้</td><td>เปิด GPS (ตำแหน่ง) ในโทรศัพท์ และอนุญาตให้ Chrome/Safari ใช้ตำแหน่ง ถ้าเคยกด “ไม่อนุญาต” ไว้ ให้ลูกหลานช่วยเปิดในการตั้งค่า</td></tr>
+    <tr><td>ไม่รู้ว่าแปลงไหนเป็นนาของตัวเอง</td><td>ตอนนี้ยังเพิ่มนาของคุณเองไม่ได้ ใช้แปลงตัวอย่างที่ <b>ใกล้นาที่สุด</b> (กดปุ่ม ◎ ตอนยืนอยู่ที่นา)</td></tr>
+    <tr><td>ขึ้นว่า “โหลดไม่สำเร็จ”</td><td>ตรวจว่ามีอินเทอร์เน็ต แล้วกด “ลองใหม่”</td></tr>
+    <tr><td>แปลงเป็นสีเทา “ตรวจไม่ได้”</td><td>ข้อมูลอากาศไม่พอ ลองเปิดใหม่ภายหลัง</td></tr>
+    <tr><td>มีป้าย <span class="chip amber">ข้อมูลเก่า</span></td><td>อย่าใช้ตัดสินใจ กด “โหลดใหม่” หรือรอสักพักแล้วเปิดใหม่</td></tr>
+    <tr><td>รายการเผาเสร็จขึ้นว่า “ยังไม่ได้ส่ง”</td><td>รอให้มีอินเทอร์เน็ต แล้วกด “ส่งอีกครั้ง” ในหน้า เผาเสร็จ</td></tr>
+    <tr><td>หลงหน้า / อยากกลับหน้าแรก</td><td>กดคำว่า <b>BurnWise</b> ที่มุมซ้ายบน</td></tr>
+    <tr><td>กลัวกดผิด</td><td>กดผิดไม่ทำให้โทรศัพท์เสีย และไม่มีปุ่มไหนที่ส่งเรื่องไปถึงเจ้าหน้าที่</td></tr>
+  </table>
+
+  <div class="box warn" style="margin-top:3mm">
+    <div class="box-title">จำไว้</div>
+    <ul>
+      <li>BurnWise ช่วยดูสภาพอากาศ <b>ไม่ใช่การอนุญาตให้เผา</b> ถ้าไม่ตรงกับทางราชการ ให้ยึดทางราชการ</li>
+      <li>ไฟลุกลาม <b>โทร 199</b> · มีคนเจ็บ <b>โทร 1669</b></li>
+    </ul>
+  </div>
+  <div class="run-foot"><span>BurnWise</span><span>13</span></div>
+</section>
+
+<!-- ============ คำยาก ============ -->
+<section class="page">
+  <div class="run-head"><span>คู่มือการใช้งาน BurnWise</span><span>อำเภอปาย จังหวัดแม่ฮ่องสอน</span></div>
+  <h1>คำที่ควรรู้</h1>
+  <table>
+    <tr><th style="width:30%">คำ</th><th>ความหมายแบบง่าย</th></tr>
+    <tr><td>แอปท่องเว็บ / เบราว์เซอร์</td><td>แอปที่ใช้เปิดเว็บไซต์ เช่น Chrome (ไอคอนวงกลมสี่สี) หรือ Safari (ไอคอนเข็มทิศ)</td></tr>
+    <tr><td>ลิงก์</td><td>ตัวหนังสือที่กดแล้วพาไปเปิดเว็บ</td></tr>
+    <tr><td>QR code</td><td>รูปสี่เหลี่ยมลายจุด ใช้กล้องโทรศัพท์ส่องแล้วจะมีลิงก์ขึ้นมาให้กด</td></tr>
+    <tr><td>ขยายแผนที่ (ซูม)</td><td>ทำให้แผนที่ใหญ่ขึ้นเพื่อดูใกล้ๆ</td></tr>
+    <tr><td>แปลงตัวอย่าง</td><td>แปลงที่ตั้งขึ้นเพื่อทดลองระบบ ไม่ใช่นาของใครจริง</td></tr>
+    <tr><td>เกณฑ์</td><td>เส้นที่ใช้วัดว่าผ่านหรือไม่ผ่าน เช่น ลมต้องแรงอย่างน้อย 3 กม./ชม.</td></tr>
+    <tr><td>แบบจำลอง / พยากรณ์</td><td>ค่าประมาณที่คอมพิวเตอร์คำนวณ ไม่ได้วัดจริงในพื้นที่ อาจผิดได้</td></tr>
+    <tr><td>สถานีวัดฝุ่น</td><td>เครื่องวัดค่าฝุ่นที่ติดตั้งในพื้นที่</td></tr>
+    <tr><td>PM2.5 (µg/m³)</td><td>ฝุ่นละเอียดในอากาศ ตัวเลขยิ่งมากยิ่งไม่ดีต่อสุขภาพ</td></tr>
+    <tr><td>ความชื้นในอากาศ (%)</td><td>ยิ่งต่ำ อากาศยิ่งแห้ง ไฟยิ่งลามง่าย</td></tr>
+    <tr><td>ความกดอากาศ (hPa)</td><td>ถ้าสูง อากาศมักนิ่ง ควันลอยขึ้นยาก ค้างอยู่ใกล้พื้น</td></tr>
+    <tr><td>พิกัด (ละติจูด ลองจิจูด)</td><td>ตัวเลขบอกตำแหน่งบนแผนที่ ปกติกด “ใช้ตำแหน่งของฉัน” แทนได้ ไม่ต้องรู้ตัวเลข</td></tr>
+    <tr><td>จุดความร้อนจากดาวเทียม</td><td>จุดที่ดาวเทียมเห็นว่าร้อนผิดปกติ อาจเป็นไฟ (ยังไม่ได้เชื่อมต่อ)</td></tr>
+    <tr><td>ทีมผู้จัดทำ / ผู้ดูแล</td><td>ทีมนักเรียนโรงเรียนปายวิทยาคารที่ทำ BurnWise ไม่ใช่เจ้าหน้าที่ราชการ</td></tr>
+  </table>
+  <div class="run-foot"><span>BurnWise</span><span>14</span></div>
+</section>
+
+</body>
+</html>
